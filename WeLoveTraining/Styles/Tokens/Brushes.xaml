@@ -1,0 +1,57 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:po="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options"
+                    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                    mc:Ignorable="po">
+
+    <!-- Brushes resolve the colors with StaticResource, so this file merges the colors itself. -->
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="Colors.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <!--
+        FROZEN BRUSHES for the fixed colors (see Colors.xaml). Frozen brushes are cheaper to render
+        and safe to share across threads.
+
+        Brand brushes are intentionally NOT defined here. Use Material Design's dynamic brushes with
+        DynamicResource so they follow the selected color:
+            MaterialDesign.Brush.Primary, MaterialDesign.Brush.Primary.Foreground,
+            MaterialDesign.Brush.Primary.Light, MaterialDesign.Brush.Primary.Dark,
+            MaterialDesign.Brush.Secondary, MaterialDesign.Brush.Secondary.Foreground
+    -->
+    <SolidColorBrush x:Key="AppBackgroundBrush" po:Freeze="True" Color="{StaticResource AppBackgroundColor}" />
+    <!-- Fallbacks only. ThemeService replaces AppBackgroundBrush and AppSecondaryBrush at runtime from AppDefaults.Palette, so always reference them with DynamicResource. -->
+    <SolidColorBrush x:Key="AppSecondaryBrush" po:Freeze="True" Color="#E3E1ED" />
+    <SolidColorBrush x:Key="AppForegroundBrush" po:Freeze="True" Color="{StaticResource AppForegroundColor}" />
+    <SolidColorBrush x:Key="AppSubtleForegroundBrush" po:Freeze="True" Color="{StaticResource AppSubtleForegroundColor}" />
+    <SolidColorBrush x:Key="AppDividerBrush" po:Freeze="True" Color="{StaticResource AppDividerColor}" />
+
+    <SolidColorBrush x:Key="SuccessBrush" po:Freeze="True" Color="{StaticResource SuccessColor}" />
+    <SolidColorBrush x:Key="WarningBrush" po:Freeze="True" Color="{StaticResource WarningColor}" />
+    <SolidColorBrush x:Key="ErrorBrush" po:Freeze="True" Color="{StaticResource ErrorColor}" />
+
+
+    <SolidColorBrush x:Key="LogSuccessBrush" po:Freeze="True" Color="{StaticResource LogSuccessColor}" />
+    <SolidColorBrush x:Key="LogWarningBrush" po:Freeze="True" Color="{StaticResource LogWarningColor}" />
+    <SolidColorBrush x:Key="LogTimestampBrush" po:Freeze="True" Color="{StaticResource LogTimestampColor}" />
+    <SolidColorBrush x:Key="CaptionHoverBrush" po:Freeze="True" Color="{StaticResource CaptionHoverColor}" />
+    <SolidColorBrush x:Key="CaptionPressedBrush" po:Freeze="True" Color="{StaticResource CaptionPressedColor}" />
+    <SolidColorBrush x:Key="CaptionCloseHoverBrush" po:Freeze="True" Color="{StaticResource CaptionCloseHoverColor}" />
+
+    <!--
+        Thin line under the top bar. A fixed translucent black, so it shows on the darker chrome shade (the sidebar and top bar
+        use AppSecondaryBrush), where AppDividerBrush (#E5E7EB) would barely be visible.
+    -->
+    <SolidColorBrush x:Key="AppChromeDividerBrush" po:Freeze="True" Color="#1F000000" />
+
+    <!-- A lighter version of AppChromeDividerBrush (7% black instead of 12%), for lines between content areas rather than around the chrome. -->
+    <SolidColorBrush x:Key="AppChromeDividerLightBrush" po:Freeze="True" Color="#12000000" />
+
+    <!--
+        Fill of a SidePane (the results pane): 3% black over the page background. Because it is an alpha color it
+        darkens whatever background the theme uses, so it lands between the page background and the sidebar
+        (AppSecondaryBrush) in every palette, with no color of its own to keep in sync.
+    -->
+    <SolidColorBrush x:Key="AppPaneBackgroundBrush" po:Freeze="True" Color="#08000000" />
+
+</ResourceDictionary>

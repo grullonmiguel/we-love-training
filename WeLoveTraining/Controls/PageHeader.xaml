@@ -1,0 +1,16 @@
+<UserControl x:Class="WeLoveTraining.Controls.PageHeader"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root">
+    <!--
+        The page title on the page background, with a thin line under it in the sidebar's edge color (AppChromeDividerBrush). The line
+        runs the full width of the page: PageHeaderMargin (Styles/Tokens/Spacing.xaml) cancels the page's left and right padding, and
+        PageHeaderPadding puts the title back in line with the content below.
+    -->
+    <Border BorderBrush="{StaticResource AppChromeDividerBrush}"
+            BorderThickness="0,0,0,1"
+            Margin="{StaticResource PageHeaderMargin}"
+            Padding="{StaticResource PageHeaderPadding}">
+        <TextBlock Text="{Binding Title, ElementName=Root}" Style="{StaticResource PageTitleTextStyle}" />
+    </Border>
+</UserControl>

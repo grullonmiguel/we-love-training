@@ -1,0 +1,49 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="../Tokens/Tokens.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+    <!--
+        DATA GRIDS: a white card with light-gray horizontal lines between rows, no vertical lines, and a quiet header.
+        Use: <Border Style="{StaticResource DataGridCardStyle}"><DataGrid Style="{StaticResource CardDataGridStyle}" ... /></Border>
+        The card color is the theme's card background (white in the light palettes), like ContentCardStyle.
+    -->
+
+    <!-- The card around the grid: same flat white card as ContentCardStyle, without its inner padding. -->
+    <Style x:Key="DataGridCardStyle" TargetType="{x:Type Border}">
+        <Setter Property="Background" Value="{DynamicResource MaterialDesign.Brush.Card.Background}" />
+        <Setter Property="BorderBrush" Value="{StaticResource AppChromeDividerLightBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="0,4,0,8" />
+    </Style>
+
+    <Style x:Key="CardDataGridColumnHeaderStyle" TargetType="{x:Type DataGridColumnHeader}" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{StaticResource AppSubtleForegroundBrush}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="BorderBrush" Value="{StaticResource AppDividerBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+
+    <Style x:Key="CardDataGridStyle" TargetType="{x:Type DataGrid}" BasedOn="{StaticResource {x:Type DataGrid}}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="RowBackground" Value="Transparent" />
+        <Setter Property="Foreground" Value="{StaticResource AppForegroundBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="GridLinesVisibility" Value="Horizontal" />
+        <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource AppDividerBrush}" />
+        <Setter Property="HeadersVisibility" Value="Column" />
+        <Setter Property="AutoGenerateColumns" Value="False" />
+        <Setter Property="IsReadOnly" Value="True" />
+        <Setter Property="CanUserAddRows" Value="False" />
+        <Setter Property="CanUserResizeRows" Value="False" />
+        <Setter Property="SelectionMode" Value="Single" />
+        <Setter Property="SelectionUnit" Value="FullRow" />
+        <Setter Property="ColumnHeaderStyle" Value="{StaticResource CardDataGridColumnHeaderStyle}" />
+        <Setter Property="materialDesign:DataGridAssist.CellPadding" Value="16,11" />
+        <Setter Property="materialDesign:DataGridAssist.ColumnHeaderPadding" Value="16,10" />
+    </Style>
+</ResourceDictionary>

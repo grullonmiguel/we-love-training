@@ -1,0 +1,17 @@
+<UserControl x:Class="WeLoveTraining.Controls.BrandBlock"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root">
+    <!--
+        The top bar: full window width, same shade as the sidebar, thin line along the bottom. It is not affected by the
+        sidebar collapsing. Height / color / line all come from the styles: CaptionHeight in Styles/Tokens/Sizes.xaml,
+        BrandBlockBorderStyle in Styles/Controls/Sidebar.xaml. The app mark (icon + name) is AppMarkStyle in Styles/Controls/Window.xaml.
+    -->
+    <Border Style="{StaticResource BrandBlockBorderStyle}">
+        <ContentControl Content="{Binding Text, ElementName=Root}"
+                        Style="{StaticResource AppMarkStyle}"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center"
+                        Margin="16,0,0,0" />
+    </Border>
+</UserControl>

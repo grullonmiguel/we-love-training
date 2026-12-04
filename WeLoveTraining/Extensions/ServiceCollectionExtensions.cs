@@ -1,0 +1,38 @@
+using Microsoft.Extensions.DependencyInjection;
+using WeLoveTraining.Services;
+using WeLoveTraining.Services.Interfaces;
+using WeLoveTraining.ViewModels.Pages;
+using WeLoveTraining.ViewModels.Shell;
+using WeLoveTraining.Views.Shell;
+
+namespace WeLoveTraining.Extensions
+{
+    /// <summary>All DI registrations for the app, in one place.</summary>
+    public static class ServiceCollectionExtensions
+    {
+        public static IServiceCollection AddAppServices(this IServiceCollection services)
+        {
+            // Services (one instance for the whole app).
+            services.AddSingleton<ISettingsService, SettingsService>();
+            services.AddSingleton<IThemeService, ThemeService>();
+            services.AddSingleton<INavigationService, NavigationService>();
+            services.AddSingleton<IDialogService, DialogService>();
+            services.AddSingleton<ISnackbarService, SnackbarService>();
+            services.AddSingleton<IEventLogService, EventLogService>();
+            services.AddSingleton<IFilePickerService, FilePickerService>();
+
+            // Shell.
+            services.AddSingleton<ShellViewModel>();
+            services.AddSingleton<ShellWindow>();
+
+            // Pages are transient: NavigationService decides which instances to keep alive.
+            // Register new pages here and map them to a view in Views/ViewTemplates.xaml.
+            services.AddTransient<HomeViewModel>();
+            services.AddTransient<PlaygroundViewModel>();
+            services.AddTransient<SettingsViewModel>();
+            services.AddTransient<AboutViewModel>();
+
+            return services;
+        }
+    }
+}

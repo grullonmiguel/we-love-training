@@ -1,0 +1,347 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+                    xmlns:controls="clr-namespace:WeLoveTraining.Controls">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="../Tokens/Tokens.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+
+    <!--
+        CONTENT CARD: a flat white section of a page (for example one card per group of fields). A thin light line
+        instead of a shadow, so a page of cards stays calm. Use it on a Border.
+    -->
+    <Style x:Key="ContentCardStyle" TargetType="{x:Type Border}">
+        <Setter Property="Background" Value="{DynamicResource MaterialDesign.Brush.Card.Background}" />
+        <Setter Property="BorderBrush" Value="{StaticResource AppChromeDividerLightBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="20,16,20,6" />
+        <Setter Property="Margin" Value="0,0,0,14" />
+    </Style>
+    <!--
+        SECTION CARD (Controls/SectionCard.cs). The flat white card of ContentCardStyle with a title row: the Header on the
+        left and a chevron toggle at the top right. Collapsed, only the title row is left (the content is not laid out).
+    -->
+    <Style TargetType="{x:Type controls:SectionCard}">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Margin" Value="0,0,0,14" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type controls:SectionCard}">
+                    <Border x:Name="Card" Style="{StaticResource ContentCardStyle}" Padding="0" Margin="0">
+                        <DockPanel>
+                            <Grid x:Name="HeaderRow" DockPanel.Dock="Top" Margin="20,10,10,4" MinHeight="32">
+                                <ContentPresenter ContentSource="Header"
+                                                  VerticalAlignment="Center"
+                                                  Margin="0,0,40,0"
+                                                  TextElement.FontSize="{StaticResource FontSizeSubtitle}"
+                                                  TextElement.FontWeight="SemiBold"
+                                                  TextElement.Foreground="{StaticResource AppForegroundBrush}" />
+                                <ToggleButton x:Name="Toggle"
+                                              HorizontalAlignment="Right"
+                                              VerticalAlignment="Center"
+                                              Width="32"
+                                              Height="32"
+                                              Cursor="Hand"
+                                              Focusable="False"
+                                              Foreground="{StaticResource AppSubtleForegroundBrush}"
+                                              ToolTip="Collapse"
+                                              AutomationProperties.Name="Collapse or expand section"
+                                              IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                                    <ToggleButton.Template>
+                                        <ControlTemplate TargetType="{x:Type ToggleButton}">
+                                            <Grid Background="Transparent">
+                                                <Border x:Name="Hover" CornerRadius="16" Background="{StaticResource CaptionHoverBrush}" Visibility="Collapsed" />
+                                                <materialDesign:PackIcon x:Name="Chevron"
+                                                                         Kind="ChevronUp"
+                                                                         Width="22"
+                                                                         Height="22"
+                                                                         HorizontalAlignment="Center"
+                                                                         VerticalAlignment="Center"
+                                                                         Foreground="{TemplateBinding Foreground}" />
+                                            </Grid>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Hover" Property="Visibility" Value="Visible" />
+                                                </Trigger>
+                                                <Trigger Property="IsChecked" Value="False">
+                                                    <Setter TargetName="Chevron" Property="Kind" Value="ChevronDown" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </ToggleButton.Template>
+                                </ToggleButton>
+                            </Grid>
+                            <ContentPresenter x:Name="Body" Margin="20,4,20,6" />
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsExpanded" Value="False">
+                            <Setter TargetName="Body" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="HeaderRow" Property="Margin" Value="20,10,10,10" />
+                            <Setter TargetName="Toggle" Property="ToolTip" Value="Expand" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!--
+        FLYOUT CARD: brand-colored, rounded and raised. FlyoutPanel uses it; you can also put it on a plain Card.
+        Text directly on it should use MaterialDesign.Brush.Primary.Foreground (it is the inherited Foreground).
+    -->
+    <Style x:Key="FlyoutCardStyle" TargetType="{x:Type materialDesign:Card}" BasedOn="{StaticResource {x:Type materialDesign:Card}}">
+        <Setter Property="Background" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+        <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary.Foreground}" />
+        <Setter Property="Padding" Value="16" />
+        <Setter Property="UniformCornerRadius" Value="12" />
+        <Setter Property="materialDesign:ElevationAssist.Elevation" Value="Dp8" />
+    </Style>
+
+    <!--
+        Optional light surface for flyout content (FlyoutPanel does not add one). Wrap your content in a Border with
+        this style when it needs a light background, for example so status colors stay readable on any brand color.
+    -->
+    <Style x:Key="FlyoutSurfaceStyle" TargetType="{x:Type Border}">
+        <Setter Property="Background" Value="{DynamicResource MaterialDesign.Brush.Card.Background}" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="TextElement.Foreground" Value="{StaticResource AppForegroundBrush}" />
+    </Style>
+
+    <!--
+        FLYOUT PANEL (Controls/FlyoutPanel.cs). Behavior lives in the class; this is the look.
+        Layout: a flyout card with a header (title, subtitle, HeaderContent, X) over the scrolling content,
+        plus the round chevron tab just outside the card's inner edge. The tab moves with the card, so when the
+        card is minimized only the tab is left at the container edge.
+        The only background is the primary color. Content that needs its own (for example a light panel) sets it,
+        see FlyoutSurfaceStyle above. Text inherits MaterialDesign.Brush.Primary.Foreground; note that the shared
+        text styles (BodyTextStyle, ...) set a dark foreground, so use them only on a light surface.
+        Content scrolls when the card shrinks. If your content scrolls by itself (a ListBox, a star-sized Grid),
+        set ScrollViewer.VerticalScrollBarVisibility="Disabled" on the FlyoutPanel.
+        Vertical position: VerticalAlignment (Top / Center / Bottom) plus Margin. Margin="8,120,8,8" starts the
+        card 120 px from the top on either side; the card still shrinks so it never passes the bottom margin.
+    -->
+    <Style TargetType="{x:Type controls:FlyoutPanel}">
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <!-- Top + PreferredHeight: takes the preferred height and shrinks when the container is shorter. -->
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <!-- Gap to the container edges. Same on every side, so one Margin value works for Left and Right. -->
+        <Setter Property="Margin" Value="8" />
+        <Setter Property="Padding" Value="0" />
+        <!-- Set on the control (not only the card): content is a logical child of the FlyoutPanel and inherits from it. -->
+        <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary.Foreground}" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type controls:FlyoutPanel}">
+                    <Grid x:Name="PART_Root">
+                        <materialDesign:Card x:Name="PART_Card" Style="{StaticResource FlyoutCardStyle}">
+                            <DockPanel>
+                                <!-- Header -->
+                                <DockPanel DockPanel.Dock="Top">
+                                    <Button x:Name="PART_CloseButton"
+                                            DockPanel.Dock="Right"
+                                            VerticalAlignment="Top"
+                                            Width="32"
+                                            Height="32"
+                                            Margin="8,-6,-6,0"
+                                            Padding="0"
+                                            Style="{StaticResource MaterialDesignIconButton}"
+                                            Foreground="{DynamicResource MaterialDesign.Brush.Primary.Foreground}"
+                                            ToolTip="Close"
+                                            AutomationProperties.Name="Close">
+                                        <materialDesign:PackIcon Kind="Close" Width="20" Height="20" />
+                                    </Button>
+                                    <ContentPresenter DockPanel.Dock="Right"
+                                                      VerticalAlignment="Top"
+                                                      Margin="0,-6,0,0"
+                                                      Content="{TemplateBinding HeaderContent}" />
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{TemplateBinding Title}"
+                                                   FontSize="{StaticResource FontSizeSubtitle}"
+                                                   FontWeight="Medium"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock x:Name="SubtitleText"
+                                                   Text="{TemplateBinding Subtitle}"
+                                                   FontSize="{StaticResource FontSizeCaption}"
+                                                   Opacity="0.8"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <!-- Body: straight on the primary color. Each flyout adds its own background if it needs one. -->
+                                <ScrollViewer Margin="0,12,0,0"
+                                              HorizontalScrollBarVisibility="Disabled"
+                                              VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}">
+                                    <ContentPresenter Margin="{TemplateBinding Padding}" />
+                                </ScrollViewer>
+                            </DockPanel>
+                        </materialDesign:Card>
+                        <!-- Expand / minimize tab: 40 px wide, 8 px outside the card. -->
+                        <Button x:Name="PART_ToggleButton"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Top"
+                                Margin="-48,16,0,0"
+                                Style="{StaticResource MaterialDesignFloatingActionMiniButton}"
+                                ToolTip="Show / hide"
+                                AutomationProperties.Name="Show or hide panel">
+                            <materialDesign:PackIcon x:Name="ToggleIcon" Kind="ChevronRight" Width="22" Height="22" />
+                        </Button>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Subtitle" Value="{x:Null}">
+                            <Setter TargetName="SubtitleText" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="Subtitle" Value="">
+                            <Setter TargetName="SubtitleText" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <!-- From the left: the tab goes on the card's right side. -->
+                        <Trigger Property="Side" Value="Left">
+                            <Setter TargetName="PART_ToggleButton" Property="HorizontalAlignment" Value="Right" />
+                            <Setter TargetName="PART_ToggleButton" Property="Margin" Value="0,16,-48,0" />
+                        </Trigger>
+                        <!-- Minimized: drop the shadow, otherwise it peeks in along the container edge. -->
+                        <Trigger Property="IsExpanded" Value="False">
+                            <Setter TargetName="PART_Card" Property="materialDesign:ElevationAssist.Elevation" Value="Dp0" />
+                        </Trigger>
+                        <!-- The chevron points the way the card will move. -->
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="Side" Value="Right" />
+                                <Condition Property="IsExpanded" Value="False" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="ToggleIcon" Property="Kind" Value="ChevronLeft" />
+                        </MultiTrigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="Side" Value="Left" />
+                                <Condition Property="IsExpanded" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="ToggleIcon" Property="Kind" Value="ChevronLeft" />
+                        </MultiTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="Side" Value="Left">
+                <Setter Property="HorizontalAlignment" Value="Left" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!--
+        FLYOUT BAR: a FlyoutPanel as a one-line toolbar, centered at the top of its container (like the Home toolbar in
+        a toolbar). Fits its content, no title or X; the square tab on the left minimizes it to the right edge.
+        Use: <controls:FlyoutPanel Style="{StaticResource FlyoutBarStyle}" IsOpen="..."> with a horizontal StackPanel of
+        FlyoutBarSearchBoxStyle, FlyoutBarButtonStyle and FlyoutBarSeparatorStyle items.
+    -->
+    <Style x:Key="FlyoutBarStyle" TargetType="{x:Type controls:FlyoutPanel}" BasedOn="{StaticResource {x:Type controls:FlyoutPanel}}">
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="0,16" />
+        <Setter Property="Padding" Value="6" />
+        <Setter Property="PreferredWidth" Value="Infinity" />
+        <Setter Property="PreferredHeight" Value="Infinity" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type controls:FlyoutPanel}">
+                    <DockPanel x:Name="PART_Root">
+                        <Button x:Name="PART_ToggleButton"
+                                DockPanel.Dock="Left"
+                                VerticalAlignment="Top"
+                                Width="28"
+                                Height="32"
+                                Padding="0"
+                                Margin="0,6,2,0"
+                                Style="{StaticResource MaterialDesignRaisedButton}"
+                                materialDesign:ButtonAssist.CornerRadius="8"
+                                Background="{DynamicResource MaterialDesign.Brush.Primary}"
+                                BorderBrush="{DynamicResource MaterialDesign.Brush.Primary}"
+                                Foreground="{DynamicResource MaterialDesign.Brush.Primary.Foreground}"
+                                ToolTip="Hide / show"
+                                AutomationProperties.Name="Hide or show panel">
+                            <materialDesign:PackIcon x:Name="ToggleIcon" Kind="ChevronRight" Width="24" Height="24" />
+                        </Button>
+                        <materialDesign:Card x:Name="PART_Card"
+                                             Style="{StaticResource FlyoutCardStyle}"
+                                             Padding="{TemplateBinding Padding}"
+                                             UniformCornerRadius="14">
+                            <ContentPresenter />
+                        </materialDesign:Card>
+                    </DockPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Side" Value="Left">
+                            <Setter TargetName="PART_ToggleButton" Property="DockPanel.Dock" Value="Right" />
+                            <Setter TargetName="PART_ToggleButton" Property="Margin" Value="2,6,0,0" />
+                        </Trigger>
+                        <Trigger Property="IsExpanded" Value="False">
+                            <Setter TargetName="PART_Card" Property="materialDesign:ElevationAssist.Elevation" Value="Dp0" />
+                        </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="Side" Value="Right" />
+                                <Condition Property="IsExpanded" Value="False" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="ToggleIcon" Property="Kind" Value="ChevronLeft" />
+                        </MultiTrigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="Side" Value="Left" />
+                                <Condition Property="IsExpanded" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="ToggleIcon" Property="Kind" Value="ChevronLeft" />
+                        </MultiTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Buttons on a flyout bar: outlined, light text on the primary card. Icon only, or icon and text. -->
+    <Style x:Key="FlyoutBarButtonStyle" TargetType="{x:Type ButtonBase}" BasedOn="{StaticResource MaterialDesignOutlinedButton}">
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Margin" Value="3,0" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary.Foreground}" />
+        <Setter Property="BorderBrush" Value="#4DFFFFFF" />
+        <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="8" />
+        <Setter Property="materialDesign:RippleAssist.Feedback" Value="{DynamicResource MaterialDesign.Brush.Primary.Foreground}" />
+    </Style>
+
+    <!-- Thin vertical divider between button groups on a flyout bar. -->
+    <Style x:Key="FlyoutBarSeparatorStyle" TargetType="{x:Type Rectangle}">
+        <Setter Property="Width" Value="1" />
+        <Setter Property="Margin" Value="4,6" />
+        <Setter Property="Fill" Value="#4DFFFFFF" />
+    </Style>
+
+    <!-- Search box on a flyout bar: a dark-tinted rounded field. Inside, a DockPanel: FlyoutBarSearchButtonStyle docked right, then the TextBox. -->
+    <Style x:Key="FlyoutBarSearchBoxStyle" TargetType="{x:Type Border}">
+        <Setter Property="Width" Value="220" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Margin" Value="3,0" />
+        <Setter Property="Padding" Value="10,0,2,0" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Background" Value="#26000000" />
+    </Style>
+
+    <!-- The magnifier inside FlyoutBarSearchBoxStyle. -->
+    <Style x:Key="FlyoutBarSearchButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource MaterialDesignIconButton}">
+        <Setter Property="Width" Value="28" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary.Foreground}" />
+    </Style>
+
+    <!-- The text field inside FlyoutBarSearchBoxStyle: borderless, light text, no underline. Set the hint with materialDesign:HintAssist.Hint. -->
+    <Style x:Key="FlyoutBarSearchTextBoxStyle" TargetType="{x:Type TextBox}" BasedOn="{StaticResource MaterialDesignTextBox}">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary.Foreground}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource MaterialDesign.Brush.Primary.Foreground}" />
+        <Setter Property="materialDesign:TextFieldAssist.DecorationVisibility" Value="Collapsed" />
+    </Style>
+</ResourceDictionary>

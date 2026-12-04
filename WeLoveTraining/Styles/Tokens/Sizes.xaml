@@ -1,0 +1,24 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <!--
+        LAYOUT TOKENS
+        Every shell dimension lives here. Change a number once and the whole app follows.
+    -->
+
+    <!-- Sidebar widths. The top bar (BrandBlock) spans the whole window, so it does not change when the sidebar collapses. -->
+    <sys:Double x:Key="SidebarExpandedWidth">180</sys:Double>
+    <sys:Double x:Key="SidebarCollapsedWidth">56</sys:Double>
+
+    <!-- Height of the full-width top bar (drag area + caption buttons + brand block). -->
+    <sys:Double x:Key="CaptionHeight">44</sys:Double>
+    <sys:Double x:Key="CaptionButtonWidth">46</sys:Double>
+
+    <!-- Resize grip thickness around the window. -->
+    <Thickness x:Key="WindowResizeBorderThickness">6</Thickness>
+
+    <sys:Double x:Key="NavItemHeight">44</sys:Double>
+    <sys:Double x:Key="NavIconSize">22</sys:Double>
+
+</ResourceDictionary>
