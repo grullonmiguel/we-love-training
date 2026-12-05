@@ -7,11 +7,12 @@ namespace WeLoveTraining.Controls;
 /// <summary>
 /// A white card with an icon on a round tint, a title and a line of text, as on the About page. The look is in
 /// Styles/Controls/Cards.xaml. Put several in a UniformGrid; each card's right margin is the gap between cards.
+/// Optional content (a field, for example) goes under the text.
 /// <code>
 /// &lt;controls:FeatureCard Icon="Dumbbell" Title="Training" Text="Strength, volume and consistency." /&gt;
 /// </code>
 /// </summary>
-public class FeatureCard : Control
+public class FeatureCard : ContentControl
 {
     public static readonly DependencyProperty IconProperty = DependencyProperty.Register(
         nameof(Icon), typeof(PackIconKind), typeof(FeatureCard), new PropertyMetadata(default(PackIconKind)));

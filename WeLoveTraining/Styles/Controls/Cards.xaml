@@ -401,7 +401,7 @@
 
     <!--
         FEATURE CARD (Controls/FeatureCard.cs): icon badge with the title beside it and the text under the title, on a
-        white card (the mockup's layout). Meant for a row of cards in a
+        white card (the mockup's layout), and any Content under the text. Meant for a row of cards in a
         UniformGrid; the right margin is the gap between cards, so give the grid a matching negative right margin.
     -->
     <Style TargetType="{x:Type controls:FeatureCard}">
@@ -422,6 +422,7 @@
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
                             <ContentControl Style="{StaticResource IconBadgeStyle}">
@@ -439,8 +440,19 @@
                                        Text="{TemplateBinding Text}"
                                        Style="{DynamicResource BodyTextStyle}"
                                        Margin="16,4,0,0" />
+
+                            <ContentPresenter x:Name="Body"
+                                              Grid.Row="2"
+                                              Grid.Column="1"
+                                              Margin="16,12,0,0" />
                         </Grid>
                     </Border>
+
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Content" Value="{x:Null}">
+                            <Setter TargetName="Body" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
