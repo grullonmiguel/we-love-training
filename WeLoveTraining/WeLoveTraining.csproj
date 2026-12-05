@@ -9,6 +9,8 @@
     <RootNamespace>WeLoveTraining</RootNamespace>
     <AssemblyName>WeLoveTraining</AssemblyName>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- The dumbbell from the logo, in the Rose primary (#A6143D). Windows without an Icon use this one too. -->
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
