@@ -1,23 +1,38 @@
 using System.ComponentModel.DataAnnotations;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
 using WeLoveTraining.Helpers;
 using WeLoveTraining.Models;
 using WeLoveTraining.Services.Interfaces;
 
 namespace WeLoveTraining.ViewModels.Pages;
 
-/// <summary>Targets, safety notes, AI coach, Hevy key and theme. Every change is saved as soon as it is valid.</summary>
+/// <summary>Targets, safety notes, AI coach, Hevy key, theme and backup. Every change is saved as soon as it is valid.</summary>
 public sealed partial class SettingsViewModel : PageViewModelBase
 {
     private readonly IThemeService _theme;
     private readonly ISettingsService _settings;
+    private readonly IDatabase _database;
+    private readonly IFilePickerService _filePicker;
+    private readonly ISnackbarService _snackbar;
+    private readonly ILogger<SettingsViewModel> _logger;
     private readonly bool _loaded;
 
-    public SettingsViewModel(IThemeService theme, ISettingsService settings)
+    public SettingsViewModel(
+        IThemeService theme,
+        ISettingsService settings,
+        IDatabase database,
+        IFilePickerService filePicker,
+        ISnackbarService snackbar,
+        ILogger<SettingsViewModel> logger)
     {
         _theme = theme;
         _settings = settings;
+        _database = database;
+        _filePicker = filePicker;
+        _snackbar = snackbar;
+        _logger = logger;
         ColorOptions = AppDefaults.Palette.Select(entry => new ColorOption(entry)).ToList();
 
         foreach (var option in ColorOptions)
@@ -108,6 +123,31 @@ public sealed partial class SettingsViewModel : PageViewModelBase
 
         apply(_settings.Current);
         _settings.Save();
+    }
+
+    [RelayCommand]
+    private async Task BackUpAsync()
+    {
+        var path = _filePicker.PickSaveFile(
+            "Back up your data",
+            "Backup (*.db)|*.db",
+            $"We Love Training backup {DateTime.Now:yyyy-MM-dd}.db",
+            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+        if (path is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await Task.Run(() => _database.BackUpTo(path));
+            _snackbar.Show("Backup saved.");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Backup to {Path} failed", path);
+            _snackbar.Show("Could not save the backup. Try another folder.");
+        }
     }
 
     [RelayCommand]

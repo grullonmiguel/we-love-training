@@ -116,6 +116,27 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </controls:SectionCard>
+
+            <!-- Backup: a safe copy of training.db, even while the app is running. -->
+            <controls:SectionCard Header="Backup">
+                <StackPanel Margin="0,4,0,12">
+                    <TextBlock Text="Saves a copy of your check-ins and other data. Keep it on a USB drive or cloud folder to restore or move to another computer."
+                               Style="{StaticResource BodyTextStyle}"
+                               Margin="0,0,0,12" />
+
+                    <Button Style="{StaticResource SecondaryButtonStyle}"
+                            Command="{Binding BackUpCommand}"
+                            HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="DatabaseExport"
+                                                     VerticalAlignment="Center"
+                                                     Margin="0,0,8,0" />
+
+                            <TextBlock Text="Back up" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </controls:SectionCard>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

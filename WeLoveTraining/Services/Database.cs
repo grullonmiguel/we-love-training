@@ -66,6 +66,20 @@ public sealed class Database : IDatabase
         return connection;
     }
 
+    public void BackUpTo(string path)
+    {
+        // VACUUM INTO refuses an existing file, so write beside the target and swap it in; a failed backup leaves the old one intact.
+        var temp = path + ".tmp";
+        File.Delete(temp);
+        using (var connection = Open())
+        {
+            connection.Execute("VACUUM INTO @temp;", new { temp });
+        }
+
+        File.Move(temp, path, overwrite: true);
+        _logger.LogInformation("Database backed up to {Path}", path);
+    }
+
     private void Migrate(SqliteConnection connection)
     {
         var version = connection.ExecuteScalar<int>("PRAGMA user_version;");
