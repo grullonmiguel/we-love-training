@@ -3,7 +3,14 @@ using System.Globalization;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LiveChartsCore;
+using LiveChartsCore.Kernel;
+using LiveChartsCore.SkiaSharpView;
+using LiveChartsCore.SkiaSharpView.Painting;
+using LiveChartsCore.SkiaSharpView.Painting.Effects;
 using Microsoft.Extensions.Logging;
+using SkiaSharp;
+using WeLoveTraining.Helpers;
 using WeLoveTraining.Models;
 using WeLoveTraining.Services.Interfaces;
 
@@ -30,15 +37,17 @@ public sealed partial class CheckInViewModel : PageViewModelBase
 {
     private readonly ICheckInStore _store;
     private readonly ISnackbarService _snackbar;
+    private readonly IThemeService _theme;
     private readonly ILogger<CheckInViewModel> _logger;
 
     // The current week when the form last loaded; a new week starting while the page stays alive reloads it.
     private DateOnly _currentWeekAtLoad;
 
-    public CheckInViewModel(ICheckInStore store, ISnackbarService snackbar, ILogger<CheckInViewModel> logger)
+    public CheckInViewModel(ICheckInStore store, ISnackbarService snackbar, IThemeService theme, ILogger<CheckInViewModel> logger)
     {
         _store = store;
         _snackbar = snackbar;
+        _theme = theme;
         _logger = logger;
     }
 
@@ -62,6 +71,22 @@ public sealed partial class CheckInViewModel : PageViewModelBase
 
     /// <summary>Every saved week except the current one, newest first.</summary>
     public ObservableCollection<PastCheckIn> History { get; } = [];
+
+    /// <summary>Body weight and its 4-week average, one point per week with a weight.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasWeightTrend))]
+    private ISeries[] weightSeries = [];
+
+    /// <summary>The chart in one line; null until a week has a weight.</summary>
+    [ObservableProperty]
+    private string? weightSummary;
+
+    /// <summary>A line needs two weeks with a weight.</summary>
+    public bool HasWeightTrend => WeightSeries.Length > 0;
+
+    public Axis[] WeightXAxes { get; } = [new DateTimeAxis(TimeSpan.FromDays(7), date => date.ToString("MMM d", CultureInfo.CurrentCulture))];
+
+    public Axis[] WeightYAxes { get; } = [new Axis { Labeler = lbs => $"{lbs:0} lbs" }];
 
     public string WeekLabel => $"Week of {LongWeek(WeekStart)}";
 
@@ -156,6 +181,47 @@ public sealed partial class CheckInViewModel : PageViewModelBase
             var status = item.SubmittedAt is { } at ? $"Submitted {at:MMM d}" : "Not submitted";
             History.Add(new PastCheckIn(item.WeekStart, $"Week of {LongWeek(item.WeekStart)}", weight, status));
         }
+
+        ShowWeightTrend(WeightTrend.Build(saved));
+    }
+
+    // shortcut: the line takes the theme color when the chart is built; a new theme shows on the next load or weight change.
+    private void ShowWeightTrend(IReadOnlyList<WeightPoint> points)
+    {
+        WeightSummary = WeightTrend.Summary(points);
+        if (points.Count < 2)
+        {
+            WeightSeries = [];
+            return;
+        }
+
+        var color = new SKColor(_theme.PrimaryColor.R, _theme.PrimaryColor.G, _theme.PrimaryColor.B);
+        static Coordinate At(DateOnly week, double lbs) => new(week.ToDateTime(TimeOnly.MinValue).Ticks, lbs);
+        WeightSeries =
+        [
+            new LineSeries<WeightPoint>
+            {
+                Name = "Weight",
+                Values = points,
+                Mapping = (point, _) => At(point.Week, point.Lbs),
+                Stroke = new SolidColorPaint(color, 3),
+                Fill = null,
+                GeometrySize = 9,
+                GeometryStroke = new SolidColorPaint(color, 3),
+                GeometryFill = new SolidColorPaint(SKColors.White),
+                LineSmoothness = 0,
+            },
+            new LineSeries<WeightPoint>
+            {
+                Name = "4-week average",
+                Values = points,
+                Mapping = (point, _) => At(point.Week, point.Average),
+                Stroke = new SolidColorPaint(color.WithAlpha(140), 2) { PathEffect = new DashEffect([6, 4]) },
+                Fill = null,
+                GeometrySize = 0,
+                LineSmoothness = 0,
+            },
+        ];
     }
 
     // The year only when it is not this year's.
@@ -167,6 +233,11 @@ public sealed partial class CheckInViewModel : PageViewModelBase
         try
         {
             _store.SaveAnswer(WeekStart, questionKey, value);
+            if (questionKey == CheckInQuestions.BodyWeightKey)
+            {
+                // Keep the past check-ins list and the chart in step with the weight as she types it.
+                ShowHistory(_store.List());
+            }
         }
         catch (Exception ex)
         {
