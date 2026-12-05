@@ -21,6 +21,10 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IEventLogService, EventLogService>();
         services.AddSingleton<IFilePickerService, FilePickerService>();
 
+        // Storage: training.db in the data folder. Pages use the stores, never the database directly.
+        services.AddSingleton<IDatabase, Database>();
+        services.AddSingleton<ICheckInStore, CheckInStore>();
+
         // Shell.
         services.AddSingleton<ShellViewModel>();
         services.AddSingleton<ShellWindow>();

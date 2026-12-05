@@ -21,6 +21,7 @@
         <ResourceDictionary Source="Controls/EventLog.xaml" />
         <ResourceDictionary Source="Controls/Panes.xaml" />
         <ResourceDictionary Source="Controls/Buttons.xaml" />
+        <ResourceDictionary Source="Controls/Inputs.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
 </ResourceDictionary>

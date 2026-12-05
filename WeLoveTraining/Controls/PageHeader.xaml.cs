@@ -12,6 +12,9 @@ public partial class PageHeader : UserControl
     public static readonly DependencyProperty DescriptionProperty = DependencyProperty.Register(
         nameof(Description), typeof(string), typeof(PageHeader), new PropertyMetadata(string.Empty));
 
+    public static readonly DependencyProperty ActionsProperty = DependencyProperty.Register(
+        nameof(Actions), typeof(object), typeof(PageHeader), new PropertyMetadata(null));
+
     public PageHeader()
     {
         InitializeComponent();
@@ -27,5 +30,12 @@ public partial class PageHeader : UserControl
     {
         get => (string)GetValue(DescriptionProperty);
         set => SetValue(DescriptionProperty, value);
+    }
+
+    /// <summary>Content shown at the right end of the title row.</summary>
+    public object? Actions
+    {
+        get => GetValue(ActionsProperty);
+        set => SetValue(ActionsProperty, value);
     }
 }

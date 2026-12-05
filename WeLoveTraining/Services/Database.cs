@@ -1,0 +1,88 @@
+using System.IO;
+using Dapper;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Logging;
+using WeLoveTraining.Helpers;
+using WeLoveTraining.Services.Interfaces;
+
+namespace WeLoveTraining.Services;
+
+/// <summary>
+/// Opens training.db and brings its schema up to date on first use. The schema version is SQLite's user_version;
+/// each entry in <see cref="Migrations"/> moves it up by one, inside a transaction, so a failed step changes nothing.
+/// </summary>
+public sealed class Database : IDatabase
+{
+    // Append new steps at the end; never edit or reorder a step that has shipped.
+    private static readonly string[] Migrations =
+    [
+        // 1: weekly check-ins. Answers are keyed by question key, so the question list can change without a schema change.
+        """
+        CREATE TABLE check_ins (
+            id           INTEGER PRIMARY KEY,
+            week_start   TEXT NOT NULL UNIQUE,
+            submitted_at TEXT NULL,
+            updated_at   TEXT NOT NULL
+        );
+        CREATE TABLE check_in_answers (
+            check_in_id  INTEGER NOT NULL REFERENCES check_ins(id) ON DELETE CASCADE,
+            question_key TEXT NOT NULL,
+            value        TEXT NULL,
+            PRIMARY KEY (check_in_id, question_key)
+        );
+        """,
+    ];
+
+    private readonly ILogger<Database> _logger;
+    private readonly string _connectionString;
+    private readonly Lock _migrateLock = new();
+    private bool _migrated;
+
+    public Database(ILogger<Database> logger)
+    {
+        _logger = logger;
+        _connectionString = new SqliteConnectionStringBuilder
+        {
+            DataSource = Path.Combine(AppDefaults.DataFolder, "training.db"),
+            ForeignKeys = true,
+        }.ToString();
+    }
+
+    public SqliteConnection Open()
+    {
+        Directory.CreateDirectory(AppDefaults.DataFolder);
+        var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+
+        lock (_migrateLock)
+        {
+            if (!_migrated)
+            {
+                Migrate(connection);
+                _migrated = true;
+            }
+        }
+
+        return connection;
+    }
+
+    private void Migrate(SqliteConnection connection)
+    {
+        var version = connection.ExecuteScalar<int>("PRAGMA user_version;");
+        if (version > Migrations.Length)
+        {
+            // A newer app version created this file; writing to it with older code could damage it.
+            throw new InvalidOperationException(
+                $"training.db is from a newer version of the app (schema {version}, this app knows {Migrations.Length}). Update the app.");
+        }
+
+        for (var step = version; step < Migrations.Length; step++)
+        {
+            using var transaction = connection.BeginTransaction();
+            connection.Execute(Migrations[step], transaction: transaction);
+            connection.Execute($"PRAGMA user_version = {step + 1};", transaction: transaction);
+            transaction.Commit();
+            _logger.LogInformation("Database schema updated to version {Version}", step + 1);
+        }
+    }
+}

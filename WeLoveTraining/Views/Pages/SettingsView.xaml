@@ -5,9 +5,7 @@
              xmlns:controls="clr-namespace:WeLoveTraining.Controls">
     <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="{StaticResource PagePadding}"
-                    MaxWidth="760"
-                    HorizontalAlignment="Left">
+        <StackPanel Margin="{StaticResource PagePadding}">
             <controls:PageHeader Title="{Binding Title}" />
 
             <TextBlock Text="Changes are saved as you make them."
