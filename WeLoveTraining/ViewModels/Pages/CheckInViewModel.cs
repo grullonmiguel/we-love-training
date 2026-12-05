@@ -138,7 +138,7 @@ public sealed partial class CheckInViewModel : PageViewModelBase
     }
 
     // shortcut: weeks start on Monday; make the start day a setting if her check-in day turns out to be different.
-    private static DateOnly CurrentWeekStart()
+    internal static DateOnly CurrentWeekStart()
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
         return today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
