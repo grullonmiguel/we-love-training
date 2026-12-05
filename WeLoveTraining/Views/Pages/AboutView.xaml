@@ -2,12 +2,95 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:WeLoveTraining.Controls">
-    <StackPanel Margin="{StaticResource PagePadding}">
-        <controls:PageHeader Title="About" Description="Not a keep-alive page: it is recreated every time you open it." />
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="{StaticResource PagePadding}">
 
-        <TextBlock Text="{Binding InstanceId, StringFormat=Instance: {0}}" Style="{StaticResource BodyTextStyle}" />
-        <TextBlock Text="{Binding CreatedAt, StringFormat=Created at: {0:T}}" Style="{StaticResource BodyTextStyle}" />
-        <TextBlock Text="{Binding Version, StringFormat=App version: {0}}" Style="{StaticResource BodyTextStyle}" />
-        <TextBlock Text="{Binding Runtime, StringFormat=Runtime: {0}}" Style="{StaticResource BodyTextStyle}" />
-    </StackPanel>
+            <!-- Hero: name, tagline and version on the left, the logo mark on the right. -->
+            <Border Style="{StaticResource HeroCardStyle}">
+                <Grid>
+                    <Border Style="{StaticResource HeroTintStyle}" />
+
+                    <Grid Margin="32,28">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel VerticalAlignment="Center">
+                            <Viewbox Height="80"
+                                     HorizontalAlignment="Left"
+                                     AutomationProperties.Name="{Binding AppName}">
+                                <Canvas Width="{StaticResource LogoTextWidth}" Height="{StaticResource LogoTextHeight}">
+                                    <Path Data="{StaticResource LogoTextGeometry}" Fill="{StaticResource LogoInkBrush}" />
+                                    <Path Data="{StaticResource LogoSwooshGeometry}" Fill="{StaticResource LogoAccentBrush}" />
+                                </Canvas>
+                            </Viewbox>
+
+                            <TextBlock Text="Your training and nutrition, together in one private place."
+                                       Style="{StaticResource BodyTextStyle}"
+                                       FontSize="{StaticResource FontSizeSubtitle}"
+                                       Margin="0,6,0,16" />
+
+                            <StackPanel Orientation="Horizontal">
+                                <Border Style="{StaticResource ChipStyle}">
+                                    <TextBlock Text="{Binding Version, StringFormat=Version {0}}"
+                                               Style="{StaticResource ItemTitleTextStyle}"
+                                               Foreground="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                </Border>
+
+                                <Border Style="{StaticResource ChipStyle}">
+                                    <TextBlock Text="{Binding Runtime}"
+                                               Style="{StaticResource ItemTitleTextStyle}"
+                                               Foreground="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Viewbox Grid.Column="1"
+                                 Height="140"
+                                 Margin="24,0,0,0"
+                                 AutomationProperties.Name="We Love Training logo">
+                            <Canvas Width="{StaticResource LogoIconWidth}"
+                                    Height="{StaticResource LogoIconHeight}">
+                                <Path Data="{StaticResource LogoIconGeometry}" Fill="{StaticResource LogoInkBrush}" />
+                                <Path Data="{StaticResource LogoHeartGeometry}" Fill="{StaticResource LogoAccentBrush}" />
+                            </Canvas>
+                        </Viewbox>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- What the app does. The negative right margin cancels the last card's gap. -->
+            <TextBlock Text="What it does"
+                       Style="{StaticResource SubtitleTextStyle}"
+                       Margin="0,8,0,12" />
+
+            <UniformGrid Columns="3"
+                         Margin="0,0,-16,0">
+                <controls:FeatureCard Icon="ClipboardCheckOutline"
+                                      Title="Weekly check-in"
+                                      Text="Body weight, measurements and how the week felt, tracked over time." />
+
+                <controls:FeatureCard Icon="Dumbbell"
+                                      Title="Training"
+                                      Text="Workouts logged in Hevy, shown as strength, volume and consistency." />
+
+                <controls:FeatureCard Icon="FoodAppleOutline"
+                                      Title="Nutrition"
+                                      Text="Calories and macros from Cronometer exports, against your targets." />
+            </UniformGrid>
+
+            <UniformGrid Columns="2"
+                         Margin="0,0,-16,0">
+                <controls:FeatureCard Icon="WhistleOutline"
+                                      Title="Coach"
+                                      Text="A summary of your progress for an AI coach, and its feedback on what to do next. Nothing is written back to Hevy without your approval." />
+
+                <controls:FeatureCard Icon="ShieldLockOutline"
+                                      Title="Your data stays yours"
+                                      Text="Everything is kept on this computer. Nothing is sent to an AI service without you knowing." />
+            </UniformGrid>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

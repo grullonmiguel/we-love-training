@@ -105,6 +105,8 @@
     </Style>
 
     <Style x:Key="NavListBoxItemStyle" TargetType="{x:Type ListBoxItem}">
+        <!-- Screen readers would otherwise read the NavigationItem record's ToString(). -->
+        <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
         <Setter Property="Height" Value="{StaticResource NavItemHeight}" />
         <Setter Property="Foreground" Value="{StaticResource AppForegroundBrush}" />
         <Setter Property="Cursor" Value="Hand" />

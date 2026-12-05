@@ -79,24 +79,26 @@
         <!-- Caption buttons live above the DialogHost so they still work while a dialog is open. -->
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
             <!--
-                Settings menu: three dots left of the minimize button. Opens a small popup with Settings and About, which
+                More options menu: three dots left of the minimize button. Opens a small popup with Settings and About, which
                 are no longer in the sidebar. The popup closes after a choice (StaysOpen="False"). Look: SettingsMenuStyle
                 in Styles/Controls/Window.xaml.
             -->
-            <materialDesign:PopupBox Style="{StaticResource SettingsMenuStyle}"
-                                     ToolTip="Settings"
-                                     AutomationProperties.Name="Settings">
+            <materialDesign:PopupBox x:Name="MoreMenu"
+                                     Style="{StaticResource SettingsMenuStyle}"
+                                     Loaded="OnMoreMenuLoaded"
+                                     ToolTip="More options"
+                                     AutomationProperties.Name="More options">
                 <materialDesign:PopupBox.ToggleContent>
                     <materialDesign:PackIcon Kind="DotsHorizontal" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </materialDesign:PopupBox.ToggleContent>
                 <StackPanel MinWidth="160">
-                    <Button Command="{Binding OpenSettingsCommand}" Style="{StaticResource MenuItemButtonStyle}">
+                    <Button Command="{Binding OpenSettingsCommand}" Style="{StaticResource MenuItemButtonStyle}" AutomationProperties.Name="Settings">
                         <StackPanel Orientation="Horizontal">
                             <materialDesign:PackIcon Kind="CogOutline" Width="20" Height="20" Margin="0,0,12,0" />
                             <TextBlock Text="Settings" />
                         </StackPanel>
                     </Button>
-                    <Button Command="{Binding OpenAboutCommand}" Style="{StaticResource MenuItemButtonStyle}">
+                    <Button Command="{Binding OpenAboutCommand}" Style="{StaticResource MenuItemButtonStyle}" AutomationProperties.Name="About">
                         <StackPanel Orientation="Horizontal">
                             <materialDesign:PackIcon Kind="InformationOutline" Width="20" Height="20" Margin="0,0,12,0" />
                             <TextBlock Text="About" />
@@ -104,9 +106,9 @@
                     </Button>
                 </StackPanel>
             </materialDesign:PopupBox>
-            <Button Style="{StaticResource MinimizeButtonStyle}" Click="OnMinimizeClick" />
-            <Button Style="{StaticResource MaximizeButtonStyle}" Click="OnMaximizeRestoreClick" />
-            <Button Style="{StaticResource CloseButtonStyle}" Click="OnCloseClick" />
+            <Button Style="{StaticResource MinimizeButtonStyle}" Click="OnMinimizeClick" AutomationProperties.Name="Minimize" />
+            <Button Style="{StaticResource MaximizeButtonStyle}" Click="OnMaximizeRestoreClick" AutomationProperties.Name="Maximize or restore" />
+            <Button Style="{StaticResource CloseButtonStyle}" Click="OnCloseClick" AutomationProperties.Name="Close" />
         </StackPanel>
     </Grid>
 </Window>
