@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using WeLoveTraining.Helpers;
 using WeLoveTraining.Models;
 using WeLoveTraining.Services.Interfaces;
+using WeLoveTraining.ViewModels.Controls;
 
 namespace WeLoveTraining.ViewModels.Pages;
 
@@ -23,7 +24,7 @@ public sealed record CheckInGroup(string Name, IReadOnlyList<CheckInAnswerViewMo
 public sealed record PastCheckIn(DateOnly WeekStart, string WeekLabel, string WeightLabel, string StatusLabel);
 
 /// <summary>
-/// This week's check-in form, with the earlier weeks listed under it; opening one shows it in the same form for editing. Every valid answer is saved as she types, so a draft survives closing the app;
+/// This week's check-in form, with the earlier weeks in a flyout; opening one shows it in the same form for editing. Every valid answer is saved as she types, so a draft survives closing the app;
 /// Submit marks the week as done. Keep-alive (the default), so moving to another page loses nothing either.
 /// The page shows at once; the saved answers are read in the background and the cards are added one by one after.
 /// </summary>
@@ -66,6 +67,9 @@ public sealed partial class CheckInViewModel : PageViewModelBase
     /// <summary>Every saved week except the current one, newest first.</summary>
     public ObservableCollection<PastCheckIn> History { get; } = [];
 
+    /// <summary>The flyout listing <see cref="History"/>, opened from the week label in the header.</summary>
+    public FlyoutViewModel HistoryFlyout { get; } = new() { Title = "Past check-ins" };
+
     public string WeekLabel => $"Week of {LongWeek(WeekStart)}";
 
     public bool IsCurrentWeek => WeekStart == CurrentWeekStart();
@@ -84,7 +88,11 @@ public sealed partial class CheckInViewModel : PageViewModelBase
     }
 
     [RelayCommand(CanExecute = nameof(IsLoaded))]
-    private Task OpenWeekAsync(DateOnly week) => LoadAsync(week);
+    private Task OpenWeekAsync(DateOnly week)
+    {
+        HistoryFlyout.Close();
+        return LoadAsync(week);
+    }
 
     [RelayCommand(CanExecute = nameof(IsLoaded))]
     private Task OpenThisWeekAsync() => LoadAsync(CurrentWeekStart());

@@ -79,202 +79,208 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <ScrollViewer x:Name="PageScroll"
-                  VerticalScrollBarVisibility="Auto"
-                  HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="{StaticResource PagePadding}">
-            <controls:PageHeader Title="{Binding Title}">
-                <!-- Which week, and whether it is still a draft; on an earlier week, a way back to this one. -->
-                <controls:PageHeader.Actions>
-                    <StackPanel Orientation="Horizontal">
-                        <Button Content="Back to this week"
-                                Style="{StaticResource TextButtonStyle}"
-                                Command="{Binding OpenThisWeekCommand}"
-                                Visibility="{Binding IsCurrentWeek, Converter={StaticResource InverseBooleanToVisibilityConverter}}"
-                                Margin="0,0,12,0" />
+    <Grid>
+        <ScrollViewer x:Name="PageScroll"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="{StaticResource PagePadding}">
+                <controls:PageHeader Title="{Binding Title}">
+                    <!-- Which week, and whether it is still a draft. -->
+                    <controls:PageHeader.Actions>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Style="{StaticResource ChipStyle}"
+                                    Background="{DynamicResource MaterialDesign.Brush.Card.Background}"
+                                    Margin="0,0,12,0">
+                                <TextBlock Text="{Binding StatusLabel}"
+                                           VerticalAlignment="Center"
+                                           Style="{StaticResource ItemTitleTextStyle}"
+                                           Foreground="{DynamicResource MaterialDesign.Brush.Primary}" />
+                            </Border>
 
-                        <TextBlock Text="{Binding WeekLabel}"
-                                   Style="{StaticResource BodyTextStyle}"
-                                   FontWeight="SemiBold"
-                                   VerticalAlignment="Center"
-                                   Margin="0,0,12,0" />
-
-                        <Border Style="{StaticResource ChipStyle}"
-                                Background="{DynamicResource MaterialDesign.Brush.Card.Background}">
-                            <TextBlock Text="{Binding StatusLabel}"
-                                       Style="{StaticResource ItemTitleTextStyle}"
-                                       Foreground="{DynamicResource MaterialDesign.Brush.Primary}" />
-                        </Border>
-                    </StackPanel>
-                </controls:PageHeader.Actions>
-            </controls:PageHeader>
-
-            <StackPanel Orientation="Horizontal"
-                        Margin="0,0,0,12">
-                <materialDesign:PackIcon Kind="CheckCircle"
-                                         Foreground="{DynamicResource MaterialDesign.Brush.Primary}"
-                                         VerticalAlignment="Center"
-                                         Margin="0,0,8,0" />
-
-                <TextBlock VerticalAlignment="Center">
-                    <TextBlock.Style>
-                        <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource CaptionTextStyle}">
-                            <Setter Property="Text" Value="You're editing an earlier week. Changes are saved as you type." />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsCurrentWeek}" Value="True">
-                                    <Setter Property="Text" Value="Answers are saved as you type, so you can stop and come back any time this week." />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
-            </StackPanel>
-
-            <!-- One card per group of questions. -->
-            <ItemsControl ItemsSource="{Binding Groups}"
-                          Focusable="False">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <controls:SectionCard>
-                            <controls:SectionCard.Header>
+                            <!-- Opens the past check-ins flyout. -->
+                            <Button Style="{StaticResource TextButtonStyle}"
+                                    Command="{Binding HistoryFlyout.OpenCommand}"
+                                    FontWeight="SemiBold"
+                                    ToolTip="Past check-ins"
+                                    AutomationProperties.Name="{Binding WeekLabel}"
+                                    Margin="0">
                                 <StackPanel Orientation="Horizontal">
-                                    <materialDesign:PackIcon Kind="{Binding Icon}"
-                                                             Width="22"
-                                                             Height="22"
-                                                             Foreground="{DynamicResource MaterialDesign.Brush.Primary}"
+                                    <materialDesign:PackIcon Kind="CalendarMonth"
                                                              VerticalAlignment="Center"
-                                                             Margin="0,0,10,0" />
+                                                             Margin="0,0,6,0" />
 
-                                    <TextBlock Text="{Binding Name}"
-                                               FontWeight="SemiBold"
-                                               VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding WeekLabel}" VerticalAlignment="Center" />
                                 </StackPanel>
-                            </controls:SectionCard.Header>
+                            </Button>
+                        </StackPanel>
+                    </controls:PageHeader.Actions>
+                </controls:PageHeader>
 
-                            <ItemsControl ItemsSource="{Binding Answers}"
-                                          Focusable="False"
-                                          Margin="0,4,0,0">
-                                <!-- A group without text answers (IsGrid) lays them out three to a row. -->
-                                <ItemsControl.Style>
-                                    <Style TargetType="{x:Type ItemsControl}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsGrid}" Value="True">
-                                                <Setter Property="Margin" Value="0,4,-24,0" />
-                                                <Setter Property="ItemsPanel">
-                                                    <Setter.Value>
-                                                        <ItemsPanelTemplate>
-                                                            <UniformGrid Columns="3" />
-                                                        </ItemsPanelTemplate>
-                                                    </Setter.Value>
-                                                </Setter>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </ItemsControl.Style>
+                <!-- On an earlier week, a way back to this one at the right. -->
+                <DockPanel Margin="0,0,0,12">
+                    <Button Content="Back to this week"
+                            Style="{StaticResource TextButtonStyle}"
+                            Command="{Binding OpenThisWeekCommand}"
+                            Visibility="{Binding IsCurrentWeek, Converter={StaticResource InverseBooleanToVisibilityConverter}}"
+                            DockPanel.Dock="Right"
+                            Margin="0" />
 
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <!-- The field inside shows the answer's error; this binding must not add a second border. -->
-                                        <ContentControl Content="{Binding ValidatesOnNotifyDataErrors=False}"
-                                                        Focusable="False">
-                                            <ContentControl.Style>
-                                                <Style TargetType="{x:Type ContentControl}">
-                                                    <Setter Property="Margin" Value="0,0,0,16" />
-                                                    <Setter Property="ContentTemplate" Value="{StaticResource TextAnswerTemplate}" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding Question.Kind}" Value="{x:Static models:AnswerKind.Number}">
-                                                            <Setter Property="ContentTemplate" Value="{StaticResource NumberAnswerTemplate}" />
-                                                        </DataTrigger>
+                    <materialDesign:PackIcon Kind="CheckCircle"
+                                             Foreground="{DynamicResource MaterialDesign.Brush.Primary}"
+                                             VerticalAlignment="Center"
+                                             Margin="0,0,8,0" />
 
-                                                        <!-- In the three-column grid, leave a gap between columns. -->
-                                                        <DataTrigger Binding="{Binding DataContext.IsGrid, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}" Value="True">
-                                                            <Setter Property="Margin" Value="0,0,24,16" />
-                                                        </DataTrigger>
-
-                                                        <DataTrigger Binding="{Binding Question.Kind}" Value="{x:Static models:AnswerKind.Scale}">
-                                                            <Setter Property="ContentTemplate" Value="{StaticResource ScaleAnswerTemplate}" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </ContentControl.Style>
-                                        </ContentControl>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </controls:SectionCard>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-
-            <Button Content="Submit check-in"
-                    Style="{StaticResource PrimaryButtonStyle}"
-                    Command="{Binding SubmitCommand}"
-                    HorizontalAlignment="Left"
-                    Margin="0,8,0,24" />
-
-            <!-- Earlier weeks, newest first. Open shows that week in the form above, where it can be edited. -->
-            <TextBlock Text="Past check-ins"
-                       Style="{StaticResource SubtitleTextStyle}"
-                       Margin="0,8,0,12" />
-
-            <Border Style="{StaticResource ContentCardStyle}"
-                    Padding="20,8">
-                <Grid>
-                    <TextBlock Text="No earlier check-ins yet. Each week you fill in is listed here."
-                               Margin="0,8">
+                    <TextBlock VerticalAlignment="Center">
                         <TextBlock.Style>
-                            <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource BodyTextStyle}">
-                                <Setter Property="Visibility" Value="Collapsed" />
+                            <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource CaptionTextStyle}">
+                                <Setter Property="Text" Value="You're editing an earlier week. Changes are saved as you type." />
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding History.Count}" Value="0">
-                                        <Setter Property="Visibility" Value="Visible" />
+                                    <DataTrigger Binding="{Binding IsCurrentWeek}" Value="True">
+                                        <Setter Property="Text" Value="Answers are saved as you type, so you can stop and come back any time this week." />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
+                </DockPanel>
 
-                    <ItemsControl ItemsSource="{Binding History}"
-                                  Focusable="False">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Grid Margin="0,4">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="140" />
-                                        <ColumnDefinition Width="160" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
+                <!-- One card per group of questions. -->
+                <ItemsControl ItemsSource="{Binding Groups}"
+                              Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <controls:SectionCard>
+                                <controls:SectionCard.Header>
+                                    <StackPanel Orientation="Horizontal">
+                                        <materialDesign:PackIcon Kind="{Binding Icon}"
+                                                                 Width="22"
+                                                                 Height="22"
+                                                                 Foreground="{DynamicResource MaterialDesign.Brush.Primary}"
+                                                                 VerticalAlignment="Center"
+                                                                 Margin="0,0,10,0" />
 
+                                        <TextBlock Text="{Binding Name}"
+                                                   FontWeight="SemiBold"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </controls:SectionCard.Header>
+
+                                <ItemsControl ItemsSource="{Binding Answers}"
+                                              Focusable="False"
+                                              Margin="0,4,0,0">
+                                    <!-- A group without text answers (IsGrid) lays them out three to a row. -->
+                                    <ItemsControl.Style>
+                                        <Style TargetType="{x:Type ItemsControl}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsGrid}" Value="True">
+                                                    <Setter Property="Margin" Value="0,4,-24,0" />
+                                                    <Setter Property="ItemsPanel">
+                                                        <Setter.Value>
+                                                            <ItemsPanelTemplate>
+                                                                <UniformGrid Columns="3" />
+                                                            </ItemsPanelTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ItemsControl.Style>
+
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <!-- The field inside shows the answer's error; this binding must not add a second border. -->
+                                            <ContentControl Content="{Binding ValidatesOnNotifyDataErrors=False}"
+                                                            Focusable="False">
+                                                <ContentControl.Style>
+                                                    <Style TargetType="{x:Type ContentControl}">
+                                                        <Setter Property="Margin" Value="0,0,0,16" />
+                                                        <Setter Property="ContentTemplate" Value="{StaticResource TextAnswerTemplate}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Question.Kind}" Value="{x:Static models:AnswerKind.Number}">
+                                                                <Setter Property="ContentTemplate" Value="{StaticResource NumberAnswerTemplate}" />
+                                                            </DataTrigger>
+
+                                                            <!-- In the three-column grid, leave a gap between columns. -->
+                                                            <DataTrigger Binding="{Binding DataContext.IsGrid, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}" Value="True">
+                                                                <Setter Property="Margin" Value="0,0,24,16" />
+                                                            </DataTrigger>
+
+                                                            <DataTrigger Binding="{Binding Question.Kind}" Value="{x:Static models:AnswerKind.Scale}">
+                                                                <Setter Property="ContentTemplate" Value="{StaticResource ScaleAnswerTemplate}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </ContentControl.Style>
+                                            </ContentControl>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </controls:SectionCard>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Button Content="Submit check-in"
+                        Style="{StaticResource PrimaryButtonStyle}"
+                        Command="{Binding SubmitCommand}"
+                        HorizontalAlignment="Left"
+                        Margin="0,8,0,24" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Earlier weeks, newest first, over the page. Open shows that week in the form, where it can be edited. -->
+        <controls:FlyoutPanel Title="{Binding HistoryFlyout.Title}"
+                              IsOpen="{Binding HistoryFlyout.IsOpen}"
+                              IsExpanded="{Binding HistoryFlyout.IsExpanded}"
+                              PreferredWidth="300">
+            <!-- On the primary color: text inherits the flyout's foreground, so no shared text styles (they set a dark one). -->
+            <Grid>
+                <TextBlock Text="No earlier check-ins yet. Each week you fill in is listed here."
+                           TextWrapping="Wrap"
+                           Margin="0,8">
+                    <TextBlock.Style>
+                        <Style TargetType="{x:Type TextBlock}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding History.Count}" Value="0">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+
+                <!-- Each row is a flat button: clicking it opens that week in the form. -->
+                <ItemsControl ItemsSource="{Binding History}"
+                              Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource MaterialDesignFlatButton}"
+                                    Foreground="{DynamicResource MaterialDesign.Brush.Primary.Foreground}"
+                                    Height="Auto"
+                                    Padding="8,6"
+                                    HorizontalContentAlignment="Stretch"
+                                    Command="{Binding DataContext.OpenWeekCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    CommandParameter="{Binding WeekStart}"
+                                    Click="OnOpenWeekClick"
+                                    AutomationProperties.Name="{Binding WeekLabel, StringFormat=Open {0}}">
+                                <StackPanel>
                                     <TextBlock Text="{Binding WeekLabel}"
-                                               Style="{StaticResource BodyTextStyle}"
-                                               FontWeight="SemiBold"
-                                               VerticalAlignment="Center" />
+                                               FontWeight="SemiBold" />
 
-                                    <TextBlock Grid.Column="1"
-                                               Text="{Binding WeightLabel}"
-                                               Style="{StaticResource BodyTextStyle}"
-                                               VerticalAlignment="Center" />
-
-                                    <TextBlock Grid.Column="2"
-                                               Text="{Binding StatusLabel}"
-                                               Style="{StaticResource CaptionTextStyle}"
-                                               VerticalAlignment="Center" />
-
-                                    <Button Grid.Column="3"
-                                            Content="Open"
-                                            Style="{StaticResource TextButtonStyle}"
-                                            Command="{Binding DataContext.OpenWeekCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                            CommandParameter="{Binding WeekStart}"
-                                            Click="OnOpenWeekClick"
-                                            AutomationProperties.Name="{Binding WeekLabel, StringFormat=Open {0}}"
-                                            Margin="0" />
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </Grid>
-            </Border>
-        </StackPanel>
-    </ScrollViewer>
+                                    <TextBlock FontSize="{StaticResource FontSizeCaption}"
+                                               FontWeight="Normal"
+                                               Opacity="0.8">
+                                        <Run Text="{Binding WeightLabel, Mode=OneWay}" />
+                                        <Run Text="·" />
+                                        <Run Text="{Binding StatusLabel, Mode=OneWay}" />
+                                    </TextBlock>
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Grid>
+        </controls:FlyoutPanel>
+    </Grid>
 </UserControl>
