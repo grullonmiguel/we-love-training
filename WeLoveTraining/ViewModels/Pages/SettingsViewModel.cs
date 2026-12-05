@@ -14,6 +14,7 @@ public sealed partial class SettingsViewModel : PageViewModelBase
 {
     private readonly IThemeService _theme;
     private readonly ISettingsService _settings;
+    private readonly ITargetStore _targets;
     private readonly IDatabase _database;
     private readonly IFilePickerService _filePicker;
     private readonly IDialogService _dialogs;
@@ -24,6 +25,7 @@ public sealed partial class SettingsViewModel : PageViewModelBase
     public SettingsViewModel(
         IThemeService theme,
         ISettingsService settings,
+        ITargetStore targets,
         IDatabase database,
         IFilePickerService filePicker,
         IDialogService dialogs,
@@ -32,6 +34,7 @@ public sealed partial class SettingsViewModel : PageViewModelBase
     {
         _theme = theme;
         _settings = settings;
+        _targets = targets;
         _database = database;
         _filePicker = filePicker;
         _dialogs = dialogs;
@@ -45,8 +48,9 @@ public sealed partial class SettingsViewModel : PageViewModelBase
         }
 
         var current = settings.Current;
-        CalorieTarget = current.CalorieTarget;
-        ProteinTarget = current.ProteinTarget;
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        CalorieTarget = DatedTargets.On(targets.History(TargetKind.Calories), today);
+        ProteinTarget = DatedTargets.On(targets.History(TargetKind.Protein), today);
         StrengthDaysPerWeek = current.StrengthDaysPerWeek;
         WeekStartDay = current.WeekStartDay;
         ProgramStart = current.ProgramStart?.ToDateTime(TimeOnly.MinValue);
@@ -116,9 +120,10 @@ public sealed partial class SettingsViewModel : PageViewModelBase
 
     public bool IsAiKeyNeeded => AiProvider == AiProvider.GeminiApi;
 
-    partial void OnCalorieTargetChanged(int? value) => SaveIfValid(value, nameof(CalorieTarget), s => s.CalorieTarget = value);
+    // A change applies from today; earlier days keep the target they had.
+    partial void OnCalorieTargetChanged(int? value) => SaveTargetIfValid(value, nameof(CalorieTarget), TargetKind.Calories);
 
-    partial void OnProteinTargetChanged(int? value) => SaveIfValid(value, nameof(ProteinTarget), s => s.ProteinTarget = value);
+    partial void OnProteinTargetChanged(int? value) => SaveTargetIfValid(value, nameof(ProteinTarget), TargetKind.Protein);
 
     partial void OnStrengthDaysPerWeekChanged(int value) => SaveIfValid(value, nameof(StrengthDaysPerWeek), s => s.StrengthDaysPerWeek = value);
 
@@ -137,22 +142,43 @@ public sealed partial class SettingsViewModel : PageViewModelBase
 
     partial void OnHevyApiKeyChanged(string value) => SaveIfValid(value, nameof(HevyApiKey), s => s.HevyApiKeyProtected = Secrets.Protect(value.Trim()));
 
-    // Validates here (not only through the binding) so an out-of-range number is never saved.
     private void SaveIfValid(object? value, string propertyName, Action<AppSettings> apply)
+    {
+        if (IsReadyToSave(value, propertyName))
+        {
+            apply(_settings.Current);
+            _settings.Save();
+        }
+    }
+
+    private void SaveTargetIfValid(int? value, string propertyName, string kind)
+    {
+        if (!IsReadyToSave(value, propertyName))
+        {
+            return;
+        }
+
+        try
+        {
+            _targets.Set(kind, value, DateOnly.FromDateTime(DateTime.Today));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Could not save the {Kind} target", kind);
+            _snackbar.Show("Could not save the target. Try again.");
+        }
+    }
+
+    // Validates here (not only through the binding) so an out-of-range number is never saved.
+    private bool IsReadyToSave(object? value, string propertyName)
     {
         if (!_loaded)
         {
-            return;
+            return false;
         }
 
         ValidateProperty(value, propertyName);
-        if (GetErrors(propertyName).Any())
-        {
-            return;
-        }
-
-        apply(_settings.Current);
-        _settings.Save();
+        return !GetErrors(propertyName).Any();
     }
 
     [RelayCommand]

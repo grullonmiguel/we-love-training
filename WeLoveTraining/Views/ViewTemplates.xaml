@@ -44,5 +44,8 @@
     <DataTemplate DataType="{x:Type dialogs:EditValueDialogViewModel}">
         <dialogViews:EditValueDialogView />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type dialogs:BodyFatDialogViewModel}">
+        <dialogViews:BodyFatDialogView />
+    </DataTemplate>
 
 </ResourceDictionary>

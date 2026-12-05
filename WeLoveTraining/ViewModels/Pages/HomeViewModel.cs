@@ -11,12 +11,15 @@ using SkiaSharp;
 using WeLoveTraining.Helpers;
 using WeLoveTraining.Models;
 using WeLoveTraining.Services.Interfaces;
+using WeLoveTraining.ViewModels.Controls;
+using WeLoveTraining.ViewModels.Dialogs;
 
 namespace WeLoveTraining.ViewModels.Pages;
 
 /// <summary>
 /// Her week at a glance and her progress: this week's check-in, body weight and energy, then the weight trend chart, the
-/// waist and hips charts and the grid of 1 to 5 answers over the last 8 weeks.
+/// waist, hips and body fat charts and the grid of 1 to 5 answers over the last 8 weeks. Body fat is measured now and then, not
+/// weekly, so it is added here (and listed in a flyout, where a mistake can be deleted) rather than in the check-in.
 /// Training and Nutrition tiles wait for Hevy and Cronometer. Fresh on every visit, so the numbers include the latest
 /// check-in; the page shows at once and the numbers fill in from the background.
 /// </summary>
@@ -25,6 +28,8 @@ public sealed partial class HomeViewModel : PageViewModelBase
     private const int TrendWeeks = 8;
 
     private readonly ICheckInStore _store;
+    private readonly IBodyFatStore _bodyFat;
+    private readonly IDialogService _dialogs;
     private readonly INavigationService _navigation;
     private readonly IThemeService _theme;
     private readonly ISettingsService _settings;
@@ -33,6 +38,8 @@ public sealed partial class HomeViewModel : PageViewModelBase
 
     public HomeViewModel(
         ICheckInStore store,
+        IBodyFatStore bodyFat,
+        IDialogService dialogs,
         INavigationService navigation,
         IThemeService theme,
         ISettingsService settings,
@@ -40,6 +47,8 @@ public sealed partial class HomeViewModel : PageViewModelBase
         ILogger<HomeViewModel> logger)
     {
         _store = store;
+        _bodyFat = bodyFat;
+        _dialogs = dialogs;
         _navigation = navigation;
         _theme = theme;
         _settings = settings;
@@ -97,6 +106,21 @@ public sealed partial class HomeViewModel : PageViewModelBase
     private string? hipsSummary;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasBodyFat))]
+    private ISeries[] bodyFatSeries = [];
+
+    public bool HasBodyFat => BodyFatSeries.Length > 0;
+
+    [ObservableProperty]
+    private string? bodyFatSummary;
+
+    /// <summary>Every body fat measurement, newest first, for the flyout.</summary>
+    [ObservableProperty]
+    private IReadOnlyList<BodyFatEntry> bodyFatEntries = [];
+
+    public FlyoutViewModel BodyFatFlyout { get; } = new() { Title = "Body fat", Subtitle = "Every measurement, newest first" };
+
+    [ObservableProperty]
     private string energy = "No answer yet";
 
     [ObservableProperty]
@@ -129,16 +153,87 @@ public sealed partial class HomeViewModel : PageViewModelBase
 
     public Axis[] HipsYAxes { get; } = [new Axis { Labeler = inches => $"{inches:0.#} in" }];
 
+    // Measured now and then over the year, so the axis is by month rather than by week.
+    public Axis[] BodyFatXAxes { get; } = [new DateTimeAxis(TimeSpan.FromDays(30), date => date.ToString("MMM yyyy", CultureInfo.CurrentCulture))];
+
+    public Axis[] BodyFatYAxes { get; } = [new Axis { Labeler = percent => $"{percent:0.#}%" }];
+
     // The energy line shows only the shape: no axes, labels or tooltips.
     public Axis[] EnergyXAxes { get; } = [new Axis { IsVisible = false }];
 
     // Energy keeps the whole 1 to 5 range, so a one-point change doesn't look like a cliff.
     public Axis[] EnergyYAxes { get; } = [new Axis { IsVisible = false, MinLimit = 1, MaxLimit = 5 }];
 
-    public override void OnNavigatedTo() => _ = LoadAsync();
+    public override void OnNavigatedTo()
+    {
+        _ = LoadAsync();
+        _ = LoadBodyFatAsync();
+    }
 
     [RelayCommand]
     private void OpenCheckIn() => _navigation.NavigateTo<CheckInViewModel>();
+
+    [RelayCommand]
+    private async Task AddBodyFatAsync()
+    {
+        if (await _dialogs.ShowAsync(new BodyFatDialogViewModel()) is not { } entry)
+        {
+            return;
+        }
+
+        try
+        {
+            await Task.Run(() => _bodyFat.Save(entry));
+            _snackbar.Show($"Body fat {BodyFat.Percent(entry.Percent)} saved for {BodyFat.Day(entry.MeasuredOn)}.");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Could not save a body fat measurement");
+            _snackbar.Show("Could not save the measurement. Try again.");
+        }
+
+        await LoadBodyFatAsync();
+    }
+
+    [RelayCommand]
+    private async Task DeleteBodyFatAsync(BodyFatEntry entry)
+    {
+        if (!await _dialogs.ConfirmAsync(
+                "Delete this measurement?",
+                $"Body fat {BodyFat.Percent(entry.Percent)} on {BodyFat.Day(entry.MeasuredOn)} is removed. This can't be undone.",
+                "Delete"))
+        {
+            return;
+        }
+
+        try
+        {
+            await Task.Run(() => _bodyFat.Delete(entry.MeasuredOn));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Could not delete the body fat measurement of {Day}", entry.MeasuredOn);
+            _snackbar.Show("Could not delete the measurement. Try again.");
+        }
+
+        await LoadBodyFatAsync();
+    }
+
+    private async Task LoadBodyFatAsync()
+    {
+        try
+        {
+            var entries = await Task.Run(_bodyFat.List);
+            BodyFatSummary = BodyFat.Summary(entries);
+            BodyFatEntries = entries.Reverse().ToList();
+            BodyFatSeries = entries.Count < 2 ? [] : Line(entries.Select(e => At(e.MeasuredOn, e.Percent)), "Body fat");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Could not load the body fat measurements");
+            _snackbar.Show("Could not load your body fat measurements.");
+        }
+    }
 
     private async Task LoadAsync()
     {
@@ -223,20 +318,18 @@ public sealed partial class HomeViewModel : PageViewModelBase
     }
 
     // One line per measurement, without the average line, so the small charts stay easy to read.
-    private ISeries[] Measurement(IReadOnlyList<WeightPoint> points, string name)
-    {
-        if (points.Count < 2)
-        {
-            return [];
-        }
+    private ISeries[] Measurement(IReadOnlyList<WeightPoint> points, string name) =>
+        points.Count < 2 ? [] : Line(points.Select(p => At(p.Week, p.Lbs)), name);
 
+    private ISeries[] Line(IEnumerable<ObservablePoint> values, string name)
+    {
         var color = ThemeColor();
         return
         [
             new LineSeries<ObservablePoint>
             {
                 Name = name,
-                Values = points.Select(p => At(p.Week, p.Lbs)).ToList(),
+                Values = values.ToList(),
                 Stroke = new SolidColorPaint(color, 3),
                 Fill = null,
                 GeometrySize = 7,

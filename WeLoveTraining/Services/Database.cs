@@ -31,26 +31,58 @@ public sealed class Database : IDatabase
             PRIMARY KEY (check_in_id, question_key)
         );
         """,
+
+        // 2: targets with the day each starts (a null value: no target from that day), body fat measurements taken
+        // any day, and the original files she imported (kept untouched in imports\; the hash spots a file imported twice).
+        """
+        CREATE TABLE targets (
+            kind      TEXT NOT NULL,
+            starts_on TEXT NOT NULL,
+            value     INTEGER NULL,
+            PRIMARY KEY (kind, starts_on)
+        );
+        CREATE TABLE body_fat (
+            measured_on TEXT PRIMARY KEY,
+            percent     REAL NOT NULL,
+            method      TEXT NULL
+        );
+        CREATE TABLE imports (
+            id            INTEGER PRIMARY KEY,
+            source        TEXT NOT NULL,
+            original_name TEXT NOT NULL,
+            stored_name   TEXT NOT NULL,
+            sha256        TEXT NOT NULL UNIQUE,
+            imported_at   TEXT NOT NULL
+        );
+        """,
     ];
 
     private readonly ILogger<Database> _logger;
     private readonly string _connectionString;
+    private readonly string _folder;
     private readonly Lock _migrateLock = new();
     private bool _migrated;
 
     public Database(ILogger<Database> logger)
+        : this(logger, Path.Combine(AppDefaults.DataFolder, "training.db"))
+    {
+    }
+
+    /// <summary>A database at <paramref name="path"/> instead of the data folder (tests use a temp file).</summary>
+    public Database(ILogger<Database> logger, string path)
     {
         _logger = logger;
+        _folder = Path.GetDirectoryName(Path.GetFullPath(path))!;
         _connectionString = new SqliteConnectionStringBuilder
         {
-            DataSource = Path.Combine(AppDefaults.DataFolder, "training.db"),
+            DataSource = path,
             ForeignKeys = true,
         }.ToString();
     }
 
     public SqliteConnection Open()
     {
-        Directory.CreateDirectory(AppDefaults.DataFolder);
+        Directory.CreateDirectory(_folder);
         var connection = new SqliteConnection(_connectionString);
         connection.Open();
 
@@ -82,7 +114,7 @@ public sealed class Database : IDatabase
 
     public void RestoreFrom(string path)
     {
-        BackUpTo(Path.Combine(AppDefaults.DataFolder, "training.before-restore.db"));
+        BackUpTo(Path.Combine(_folder, "training.before-restore.db"));
         using var backup = OpenReadOnly(path);
         using var connection = Open();
         // SQLite's backup API copies every page, schema version included, in one step while other connections wait.

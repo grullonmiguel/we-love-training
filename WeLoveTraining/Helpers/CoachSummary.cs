@@ -15,7 +15,17 @@ public static class CoachSummary
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
     /// <param name="weights">Every week's body weight with its 4-week average (<see cref="WeightTrend.Build(IEnumerable{CheckInSummary})"/>); weeks after <paramref name="weekStart"/> are ignored.</param>
-    public static string Build(DateOnly weekStart, CheckIn? week, CheckIn? previousWeek, AppSettings settings, IReadOnlyList<WeightPoint> weights)
+    /// <param name="calorieTarget">The calorie target in effect that week; <paramref name="proteinTarget"/> the same for protein.</param>
+    /// <param name="bodyFat">Every body fat measurement, oldest first; the latest one up to the end of the week is included.</param>
+    public static string Build(
+        DateOnly weekStart,
+        CheckIn? week,
+        CheckIn? previousWeek,
+        AppSettings settings,
+        IReadOnlyList<WeightPoint> weights,
+        int? calorieTarget = null,
+        int? proteinTarget = null,
+        IReadOnlyList<BodyFatEntry>? bodyFat = null)
     {
         var text = new StringBuilder();
         var status = week?.SubmittedAt is null ? "draft, not submitted yet" : "submitted";
@@ -27,8 +37,8 @@ public static class CoachSummary
 
         text.AppendLine();
         text.AppendLine("Targets");
-        text.AppendLine(Invariant, $"- Calories: {(settings.CalorieTarget is { } kcal ? $"{kcal} kcal per day" : "not set")}");
-        text.AppendLine(Invariant, $"- Protein: {(settings.ProteinTarget is { } grams ? $"{grams} g per day" : "not set")}");
+        text.AppendLine(Invariant, $"- Calories: {(calorieTarget is { } kcal ? $"{kcal} kcal per day" : "not set")}");
+        text.AppendLine(Invariant, $"- Protein: {(proteinTarget is { } grams ? $"{grams} g per day" : "not set")}");
         text.AppendLine(Invariant, $"- Strength sessions: {settings.StrengthDaysPerWeek} per week");
 
         text.AppendLine();
@@ -36,6 +46,7 @@ public static class CoachSummary
         text.AppendLine(string.IsNullOrWhiteSpace(settings.SafetyNotes) ? "None." : settings.SafetyNotes.Trim());
 
         AppendWeightTrend(text, weights.Where(w => w.Week <= weekStart).ToList());
+        AppendBodyFat(text, bodyFat?.Where(b => b.MeasuredOn < weekStart.AddDays(7)).ToList() ?? []);
 
         var unanswered = new List<string>();
         foreach (var group in CheckInQuestions.All.GroupBy(q => q.Group))
@@ -94,6 +105,32 @@ public static class CoachSummary
         {
             text.AppendLine(Invariant, $"- Change since the first weigh-in ({weights[0].Week:MMM d}): {Change(latest.Lbs - weights[0].Lbs)} lbs");
         }
+    }
+
+    // Measured now and then, not weekly: the latest one with its date, and the change since the one before.
+    private static void AppendBodyFat(StringBuilder text, IReadOnlyList<BodyFatEntry> measurements)
+    {
+        if (measurements.Count == 0)
+        {
+            return;
+        }
+
+        var latest = measurements[^1];
+        var line = $"- Body fat: {latest.Percent.ToString("0.#", Invariant)}% on {latest.MeasuredOn.ToString("MMM d, yyyy", Invariant)}";
+        if (!string.IsNullOrWhiteSpace(latest.Method))
+        {
+            line += $" ({latest.Method.Trim()})";
+        }
+
+        if (measurements.Count > 1)
+        {
+            var before = measurements[^2];
+            line += $", change {Change(latest.Percent - before.Percent)} points since {before.MeasuredOn.ToString("MMM d, yyyy", Invariant)}";
+        }
+
+        text.AppendLine();
+        text.AppendLine("Body fat (measured now and then, not weekly)");
+        text.AppendLine(line);
     }
 
     private static string Change(double change) => change.ToString("+0.#;-0.#;0", Invariant);

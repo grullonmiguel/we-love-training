@@ -18,7 +18,7 @@ public static class Weeks
     /// </summary>
     public static string? ProgramStatus(DateOnly? start, string? weekTypes, DateOnly today)
     {
-        var types = (weekTypes ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var types = SplitTypes(weekTypes);
         if (start is not { } first || types.Length == 0)
         {
             return null;
@@ -32,4 +32,18 @@ public static class Weeks
         var week = (today.DayNumber - first.DayNumber) / 7;
         return week < types.Length ? $"Week {week + 1} of {types.Length} · {types[week]}" : $"{types.Length}-week program done";
     }
+
+    /// <summary>Each program week's first day and type, in order; empty when the program is not set.</summary>
+    public static IReadOnlyList<(DateOnly Start, string Type)> ProgramSchedule(DateOnly? start, string? weekTypes) =>
+        start is { } first ? SplitTypes(weekTypes).Select((type, i) => (first.AddDays(7 * i), type)).ToList() : [];
+
+    /// <summary>The start of each of the last <paramref name="count"/> weeks, oldest first, ending with the week holding <paramref name="today"/>.</summary>
+    public static IReadOnlyList<DateOnly> Last(int count, DateOnly today, DayOfWeek firstDay)
+    {
+        var current = StartOf(today, firstDay);
+        return Enumerable.Range(0, count).Select(i => current.AddDays(-7 * (count - 1 - i))).ToList();
+    }
+
+    private static string[] SplitTypes(string? weekTypes) =>
+        (weekTypes ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 }

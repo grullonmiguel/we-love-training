@@ -4,261 +4,348 @@
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:controls="clr-namespace:WeLoveTraining.Controls"
              xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF">
-    <ScrollViewer VerticalScrollBarVisibility="Auto"
-                  HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="{StaticResource PagePadding}">
-            <controls:PageHeader Title="{Binding Title}">
-                <controls:PageHeader.Actions>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{Binding WeekLabel}"
-                                   Style="{StaticResource BodyTextStyle}"
-                                   FontWeight="SemiBold"
-                                   HorizontalAlignment="Right" />
+    <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="{StaticResource PagePadding}">
+                <controls:PageHeader Title="{Binding Title}">
+                    <controls:PageHeader.Actions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding WeekLabel}"
+                                       Style="{StaticResource BodyTextStyle}"
+                                       FontWeight="SemiBold"
+                                       HorizontalAlignment="Right" />
 
-                        <!-- The program's week from Settings; hidden until a program is set. -->
-                        <TextBlock Text="{Binding ProgramStatus}"
-                                   Foreground="{DynamicResource MaterialDesign.Brush.Primary}"
-                                   FontWeight="SemiBold"
-                                   HorizontalAlignment="Right">
+                            <!-- The program's week from Settings; hidden until a program is set. -->
+                            <TextBlock Text="{Binding ProgramStatus}"
+                                       Foreground="{DynamicResource MaterialDesign.Brush.Primary}"
+                                       FontWeight="SemiBold"
+                                       HorizontalAlignment="Right">
+                                <TextBlock.Style>
+                                    <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource CaptionTextStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding ProgramStatus}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                    </controls:PageHeader.Actions>
+                </controls:PageHeader>
+
+                <!-- This week, from the check-in. The energy line is the last 8 weeks; the text above it says the same in words. -->
+                <TextBlock Text="This week"
+                           Style="{StaticResource SubtitleTextStyle}"
+                           Margin="0,8,0,12" />
+
+                <UniformGrid Columns="3"
+                             Margin="0,0,-16,0">
+                    <controls:FeatureCard Icon="ClipboardCheckOutline"
+                                          Title="Check-in"
+                                          Text="{Binding CheckInStatus}">
+                        <Button Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding OpenCheckInCommand}"
+                                HorizontalAlignment="Left"
+                                Margin="0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Open check-in" VerticalAlignment="Center" />
+
+                                <materialDesign:PackIcon Kind="ArrowRight"
+                                                         VerticalAlignment="Center"
+                                                         Margin="8,0,0,0" />
+                            </StackPanel>
+                        </Button>
+                    </controls:FeatureCard>
+
+                    <controls:FeatureCard Icon="ScaleBathroom"
+                                          Title="Weight"
+                                          Text="{Binding WeightChange}">
+                        <TextBlock Text="{Binding Weight}" Style="{StaticResource HeadlineTextStyle}" />
+                    </controls:FeatureCard>
+
+                    <controls:FeatureCard Icon="LightningBoltOutline"
+                                          Title="Energy"
+                                          Text="{Binding EnergyNote}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Energy}" Style="{StaticResource HeadlineTextStyle}" />
+
+                            <lvc:CartesianChart Series="{Binding EnergySeries}"
+                                                XAxes="{Binding EnergyXAxes}"
+                                                YAxes="{Binding EnergyYAxes}"
+                                                TooltipPosition="Hidden"
+                                                Height="64"
+                                                Margin="0,8,0,0"
+                                                IsHitTestVisible="False"
+                                                AutomationProperties.Name="Energy level over the last 8 weeks" />
+                        </StackPanel>
+                    </controls:FeatureCard>
+                </UniformGrid>
+
+                <!-- Body weight by week with its 4-week average, so one heavy or light week doesn't read as a trend. -->
+                <TextBlock Text="Weight trend"
+                           Style="{StaticResource SubtitleTextStyle}"
+                           Margin="0,8,0,12" />
+
+                <Border Style="{StaticResource ContentCardStyle}"
+                        Padding="20,16">
+                    <StackPanel>
+                        <!-- The summary line is also how a screen reader gets the chart. -->
+                        <TextBlock Text="{Binding WeightSummary, TargetNullValue='No weight entered yet. The chart starts once two weeks have a body weight.'}"
+                                   Style="{StaticResource BodyTextStyle}"
+                                   TextWrapping="Wrap" />
+
+                        <lvc:CartesianChart Series="{Binding WeightSeries}"
+                                            XAxes="{Binding WeightXAxes}"
+                                            YAxes="{Binding WeightYAxes}"
+                                            LegendPosition="Top"
+                                            Height="280"
+                                            Margin="0,12,0,0"
+                                            AutomationProperties.Name="{Binding WeightSummary}"
+                                            Visibility="{Binding HasWeightTrend, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Waist and hips (optional in the check-in) and body fat (measured now and then), side by side. A chart starts
+                     once there are two measurements. -->
+                <TextBlock Text="Measurements"
+                           Style="{StaticResource SubtitleTextStyle}"
+                           Margin="0,8,0,12" />
+
+                <UniformGrid Columns="3"
+                             Margin="0,0,-16,0">
+                    <controls:FeatureCard Icon="TapeMeasure"
+                                          Title="Waist"
+                                          Text="{Binding WaistSummary, TargetNullValue='No waist measurement yet.'}">
+                        <lvc:CartesianChart Series="{Binding WaistSeries}"
+                                            XAxes="{Binding WaistXAxes}"
+                                            YAxes="{Binding WaistYAxes}"
+                                            Height="180"
+                                            AutomationProperties.Name="{Binding WaistSummary}"
+                                            Visibility="{Binding HasWaist, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    </controls:FeatureCard>
+
+                    <controls:FeatureCard Icon="TapeMeasure"
+                                          Title="Hips"
+                                          Text="{Binding HipsSummary, TargetNullValue='No hips measurement yet.'}">
+                        <lvc:CartesianChart Series="{Binding HipsSeries}"
+                                            XAxes="{Binding HipsXAxes}"
+                                            YAxes="{Binding HipsYAxes}"
+                                            Height="180"
+                                            AutomationProperties.Name="{Binding HipsSummary}"
+                                            Visibility="{Binding HasHips, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    </controls:FeatureCard>
+
+                    <controls:FeatureCard Icon="Percent"
+                                          Title="Body fat"
+                                          Text="{Binding BodyFatSummary, TargetNullValue='No body fat measurement yet. Add one whenever you measure it.'}">
+                        <StackPanel>
+                            <lvc:CartesianChart Series="{Binding BodyFatSeries}"
+                                                XAxes="{Binding BodyFatXAxes}"
+                                                YAxes="{Binding BodyFatYAxes}"
+                                                Height="180"
+                                                AutomationProperties.Name="{Binding BodyFatSummary}"
+                                                Visibility="{Binding HasBodyFat, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+                            <StackPanel Orientation="Horizontal"
+                                        Margin="0,8,0,0">
+                                <Button Content="Add"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Command="{Binding AddBodyFatCommand}"
+                                        AutomationProperties.Name="Add a body fat measurement"
+                                        Margin="0,0,8,0" />
+
+                                <Button Content="All measurements"
+                                        Style="{StaticResource TextButtonStyle}"
+                                        Command="{Binding BodyFatFlyout.OpenCommand}"
+                                        Margin="0" />
+                            </StackPanel>
+                        </StackPanel>
+                    </controls:FeatureCard>
+                </UniformGrid>
+
+                <!-- The 1 to 5 answers: weeks across, questions down. The tint shows the number only (darker is higher), since
+                     for some questions 5 is good and for others (stress, hunger, soreness) 5 is the most. -->
+                <TextBlock Text="How you felt"
+                           Style="{StaticResource SubtitleTextStyle}"
+                           Margin="0,8,0,12" />
+
+                <Border Style="{StaticResource ContentCardStyle}"
+                        Padding="20,16">
+                    <StackPanel>
+                        <TextBlock TextWrapping="Wrap">
                             <TextBlock.Style>
-                                <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource CaptionTextStyle}">
+                                <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource BodyTextStyle}">
+                                    <Setter Property="Text" Value="No 1 to 5 answers yet. They show here once a check-in has them." />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ProgramStatus}" Value="{x:Null}">
-                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        <DataTrigger Binding="{Binding HasScores}" Value="True">
+                                            <Setter Property="Text" Value="Darker squares are higher numbers, not better or worse: what 5 means is under each question." />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                    </StackPanel>
-                </controls:PageHeader.Actions>
-            </controls:PageHeader>
 
-            <!-- This week, from the check-in. The energy line is the last 8 weeks; the text above it says the same in words. -->
-            <TextBlock Text="This week"
-                       Style="{StaticResource SubtitleTextStyle}"
-                       Margin="0,8,0,12" />
+                        <!-- Week headings, lined up with the squares below (same label width, same equal columns). -->
+                        <DockPanel Margin="0,12,0,4"
+                                   Visibility="{Binding HasScores, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <Border Width="240" DockPanel.Dock="Left" />
 
-            <UniformGrid Columns="3"
-                         Margin="0,0,-16,0">
-                <controls:FeatureCard Icon="ClipboardCheckOutline"
-                                      Title="Check-in"
-                                      Text="{Binding CheckInStatus}">
-                    <Button Style="{StaticResource SecondaryButtonStyle}"
-                            Command="{Binding OpenCheckInCommand}"
-                            HorizontalAlignment="Left"
-                            Margin="0">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Open check-in" VerticalAlignment="Center" />
+                            <ItemsControl ItemsSource="{Binding ScoreWeeks}"
+                                          Focusable="False">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Rows="1" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
 
-                            <materialDesign:PackIcon Kind="ArrowRight"
-                                                     VerticalAlignment="Center"
-                                                     Margin="8,0,0,0" />
-                        </StackPanel>
-                    </Button>
-                </controls:FeatureCard>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}"
+                                                   Style="{StaticResource CaptionTextStyle}"
+                                                   HorizontalAlignment="Center" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </DockPanel>
 
-                <controls:FeatureCard Icon="ScaleBathroom"
-                                      Title="Weight"
-                                      Text="{Binding WeightChange}">
-                    <TextBlock Text="{Binding Weight}" Style="{StaticResource HeadlineTextStyle}" />
-                </controls:FeatureCard>
-
-                <controls:FeatureCard Icon="LightningBoltOutline"
-                                      Title="Energy"
-                                      Text="{Binding EnergyNote}">
-                    <StackPanel>
-                        <TextBlock Text="{Binding Energy}" Style="{StaticResource HeadlineTextStyle}" />
-
-                        <lvc:CartesianChart Series="{Binding EnergySeries}"
-                                            XAxes="{Binding EnergyXAxes}"
-                                            YAxes="{Binding EnergyYAxes}"
-                                            TooltipPosition="Hidden"
-                                            Height="64"
-                                            Margin="0,8,0,0"
-                                            IsHitTestVisible="False"
-                                            AutomationProperties.Name="Energy level over the last 8 weeks" />
-                    </StackPanel>
-                </controls:FeatureCard>
-            </UniformGrid>
-
-            <!-- Body weight by week with its 4-week average, so one heavy or light week doesn't read as a trend. -->
-            <TextBlock Text="Weight trend"
-                       Style="{StaticResource SubtitleTextStyle}"
-                       Margin="0,8,0,12" />
-
-            <Border Style="{StaticResource ContentCardStyle}"
-                    Padding="20,16">
-                <StackPanel>
-                    <!-- The summary line is also how a screen reader gets the chart. -->
-                    <TextBlock Text="{Binding WeightSummary, TargetNullValue='No weight entered yet. The chart starts once two weeks have a body weight.'}"
-                               Style="{StaticResource BodyTextStyle}"
-                               TextWrapping="Wrap" />
-
-                    <lvc:CartesianChart Series="{Binding WeightSeries}"
-                                        XAxes="{Binding WeightXAxes}"
-                                        YAxes="{Binding WeightYAxes}"
-                                        LegendPosition="Top"
-                                        Height="280"
-                                        Margin="0,12,0,0"
-                                        AutomationProperties.Name="{Binding WeightSummary}"
-                                        Visibility="{Binding HasWeightTrend, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                </StackPanel>
-            </Border>
-
-            <!-- Waist and hips, side by side. Both are optional in the check-in, so a chart starts once two weeks have one. -->
-            <TextBlock Text="Measurements"
-                       Style="{StaticResource SubtitleTextStyle}"
-                       Margin="0,8,0,12" />
-
-            <UniformGrid Columns="2"
-                         Margin="0,0,-16,0">
-                <controls:FeatureCard Icon="TapeMeasure"
-                                      Title="Waist"
-                                      Text="{Binding WaistSummary, TargetNullValue='No waist measurement yet.'}">
-                    <lvc:CartesianChart Series="{Binding WaistSeries}"
-                                        XAxes="{Binding WaistXAxes}"
-                                        YAxes="{Binding WaistYAxes}"
-                                        Height="180"
-                                        AutomationProperties.Name="{Binding WaistSummary}"
-                                        Visibility="{Binding HasWaist, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                </controls:FeatureCard>
-
-                <controls:FeatureCard Icon="TapeMeasure"
-                                      Title="Hips"
-                                      Text="{Binding HipsSummary, TargetNullValue='No hips measurement yet.'}">
-                    <lvc:CartesianChart Series="{Binding HipsSeries}"
-                                        XAxes="{Binding HipsXAxes}"
-                                        YAxes="{Binding HipsYAxes}"
-                                        Height="180"
-                                        AutomationProperties.Name="{Binding HipsSummary}"
-                                        Visibility="{Binding HasHips, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                </controls:FeatureCard>
-            </UniformGrid>
-
-            <!-- The 1 to 5 answers: weeks across, questions down. The tint shows the number only (darker is higher), since
-                 for some questions 5 is good and for others (stress, hunger, soreness) 5 is the most. -->
-            <TextBlock Text="How you felt"
-                       Style="{StaticResource SubtitleTextStyle}"
-                       Margin="0,8,0,12" />
-
-            <Border Style="{StaticResource ContentCardStyle}"
-                    Padding="20,16">
-                <StackPanel>
-                    <TextBlock TextWrapping="Wrap">
-                        <TextBlock.Style>
-                            <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource BodyTextStyle}">
-                                <Setter Property="Text" Value="No 1 to 5 answers yet. They show here once a check-in has them." />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding HasScores}" Value="True">
-                                        <Setter Property="Text" Value="Darker squares are higher numbers, not better or worse: what 5 means is under each question." />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-
-                    <!-- Week headings, lined up with the squares below (same label width, same equal columns). -->
-                    <DockPanel Margin="0,12,0,4"
-                               Visibility="{Binding HasScores, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <Border Width="240" DockPanel.Dock="Left" />
-
-                        <ItemsControl ItemsSource="{Binding ScoreWeeks}"
+                        <ItemsControl ItemsSource="{Binding ScoreRows}"
                                       Focusable="False">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <UniformGrid Rows="1" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding}"
-                                               Style="{StaticResource CaptionTextStyle}"
-                                               HorizontalAlignment="Center" />
+                                    <DockPanel Margin="0,3">
+                                        <StackPanel Width="240"
+                                                    DockPanel.Dock="Left"
+                                                    VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Question}"
+                                                       Style="{StaticResource BodyTextStyle}"
+                                                       FontWeight="SemiBold" />
+
+                                            <TextBlock Text="{Binding Scale}" Style="{StaticResource CaptionTextStyle}" />
+                                        </StackPanel>
+
+                                        <ItemsControl ItemsSource="{Binding Cells}"
+                                                      Focusable="False">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <UniformGrid Rows="1" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid Height="36"
+                                                          Margin="2"
+                                                          ToolTip="{Binding Description}"
+                                                          AutomationProperties.Name="{Binding Description}">
+                                                        <Border CornerRadius="6"
+                                                                Background="{StaticResource AppDividerBrush}"
+                                                                Opacity="0.4" />
+
+                                                        <Border CornerRadius="6"
+                                                                Background="{DynamicResource MaterialDesign.Brush.Primary}"
+                                                                Opacity="{Binding Shade}" />
+
+                                                        <TextBlock Text="{Binding Text}"
+                                                                   HorizontalAlignment="Center"
+                                                                   VerticalAlignment="Center"
+                                                                   FontWeight="SemiBold">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="{x:Type TextBlock}">
+                                                                    <Setter Property="Foreground" Value="{StaticResource AppForegroundBrush}" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsDark}" Value="True">
+                                                                            <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary.Foreground}" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </DockPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                    </DockPanel>
+                    </StackPanel>
+                </Border>
 
-                    <ItemsControl ItemsSource="{Binding ScoreRows}"
-                                  Focusable="False">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <DockPanel Margin="0,3">
-                                    <StackPanel Width="240"
-                                                DockPanel.Dock="Left"
-                                                VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Question}"
-                                                   Style="{StaticResource BodyTextStyle}"
-                                                   FontWeight="SemiBold" />
+                <!-- Training and Nutrition: placeholders until Hevy sync and the Cronometer import exist. -->
+                <TextBlock Text="Training and food"
+                           Style="{StaticResource SubtitleTextStyle}"
+                           Margin="0,8,0,12" />
 
-                                        <TextBlock Text="{Binding Scale}" Style="{StaticResource CaptionTextStyle}" />
-                                    </StackPanel>
+                <UniformGrid Columns="2"
+                             Margin="0,0,-16,0">
+                    <controls:FeatureCard Icon="Dumbbell"
+                                          Title="Training"
+                                          Text="Coming soon: this week's workouts from Hevy against your strength-day target." />
 
-                                    <ItemsControl ItemsSource="{Binding Cells}"
-                                                  Focusable="False">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <UniformGrid Rows="1" />
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
+                    <controls:FeatureCard Icon="FoodAppleOutline"
+                                          Title="Nutrition"
+                                          Text="Coming soon: calories and protein from your Cronometer exports against your targets." />
+                </UniformGrid>
+            </StackPanel>
+        </ScrollViewer>
 
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Grid Height="36"
-                                                      Margin="2"
-                                                      ToolTip="{Binding Description}"
-                                                      AutomationProperties.Name="{Binding Description}">
-                                                    <Border CornerRadius="6"
-                                                            Background="{StaticResource AppDividerBrush}"
-                                                            Opacity="0.4" />
+        <!-- Every body fat measurement, newest first, over the page; the bin deletes one (after asking). -->
+        <controls:FlyoutPanel Title="{Binding BodyFatFlyout.Title}"
+                              Subtitle="{Binding BodyFatFlyout.Subtitle}"
+                              IsOpen="{Binding BodyFatFlyout.IsOpen}"
+                              IsExpanded="{Binding BodyFatFlyout.IsExpanded}"
+                              PreferredWidth="300">
+            <!-- On the primary color: text inherits the flyout's foreground, so no shared text styles (they set a dark one). -->
+            <Grid>
+                <TextBlock Text="No measurements yet."
+                           TextWrapping="Wrap"
+                           Margin="0,8">
+                    <TextBlock.Style>
+                        <Style TargetType="{x:Type TextBlock}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding BodyFatEntries.Count}" Value="0">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
 
-                                                    <Border CornerRadius="6"
-                                                            Background="{DynamicResource MaterialDesign.Brush.Primary}"
-                                                            Opacity="{Binding Shade}" />
+                <ItemsControl ItemsSource="{Binding BodyFatEntries}"
+                              Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="8,4,0,4">
+                                <Button Style="{StaticResource MaterialDesignIconForegroundButton}"
+                                        Foreground="{DynamicResource MaterialDesign.Brush.Primary.Foreground}"
+                                        Command="{Binding DataContext.DeleteBodyFatCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        CommandParameter="{Binding}"
+                                        ToolTip="Delete"
+                                        AutomationProperties.Name="{Binding MeasuredOn, StringFormat=Delete the measurement of {0:MMM d yyyy}}"
+                                        DockPanel.Dock="Right">
+                                    <materialDesign:PackIcon Kind="DeleteOutline" />
+                                </Button>
 
-                                                    <TextBlock Text="{Binding Text}"
-                                                               HorizontalAlignment="Center"
-                                                               VerticalAlignment="Center"
-                                                               FontWeight="SemiBold">
-                                                        <TextBlock.Style>
-                                                            <Style TargetType="{x:Type TextBlock}">
-                                                                <Setter Property="Foreground" Value="{StaticResource AppForegroundBrush}" />
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IsDark}" Value="True">
-                                                                        <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary.Foreground}" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </TextBlock.Style>
-                                                    </TextBlock>
-                                                </Grid>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </DockPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-            </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock FontWeight="SemiBold">
+                                        <Run Text="{Binding Percent, Mode=OneWay, StringFormat={}{0:0.#}%}" />
+                                        <Run Text="{Binding MeasuredOn, Mode=OneWay, StringFormat={}{0:MMM d, yyyy}}"
+                                             FontWeight="Normal" />
+                                    </TextBlock>
 
-            <!-- Training and Nutrition: placeholders until Hevy sync and the Cronometer import exist. -->
-            <TextBlock Text="Training and food"
-                       Style="{StaticResource SubtitleTextStyle}"
-                       Margin="0,8,0,12" />
-
-            <UniformGrid Columns="2"
-                         Margin="0,0,-16,0">
-                <controls:FeatureCard Icon="Dumbbell"
-                                      Title="Training"
-                                      Text="Coming soon: this week's workouts from Hevy against your strength-day target." />
-
-                <controls:FeatureCard Icon="FoodAppleOutline"
-                                      Title="Nutrition"
-                                      Text="Coming soon: calories and protein from your Cronometer exports against your targets." />
-            </UniformGrid>
-        </StackPanel>
-    </ScrollViewer>
+                                    <TextBlock Text="{Binding Method}"
+                                               FontSize="{StaticResource FontSizeCaption}"
+                                               Opacity="0.8"
+                                               Visibility="{Binding Method, Converter={StaticResource NullToCollapsedConverter}}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Grid>
+        </controls:FlyoutPanel>
+    </Grid>
 </UserControl>

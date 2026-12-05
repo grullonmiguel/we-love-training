@@ -24,6 +24,13 @@ public static class ServiceCollectionExtensions
         // Storage: training.db in the data folder. Pages use the stores, never the database directly.
         services.AddSingleton<IDatabase, Database>();
         services.AddSingleton<ICheckInStore, CheckInStore>();
+        services.AddSingleton<ITargetStore, TargetStore>();
+        services.AddSingleton<IBodyFatStore, BodyFatStore>();
+        services.AddSingleton<IImportService, ImportService>();
+
+        // Training and nutrition data. Sample data until Hevy sync and the Cronometer parser exist; swap these two lines then.
+        services.AddSingleton<ITrainingLog, SampleTrainingLog>();
+        services.AddSingleton<INutritionLog, SampleNutritionLog>();
 
         // Shell.
         services.AddSingleton<ShellViewModel>();

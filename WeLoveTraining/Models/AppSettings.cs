@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace WeLoveTraining.Models;
 
 /// <summary>User settings persisted to %LocalAppData%\&lt;AppName&gt;\settings.json.</summary>
@@ -6,10 +8,14 @@ public sealed class AppSettings
     /// <summary>Primary color as a hex string, or null to use <see cref="Helpers.AppDefaults.PrimaryColorHex"/>.</summary>
     public string? PrimaryColor { get; set; }
 
-    /// <summary>Daily calorie target, or null when not set yet.</summary>
+    /// <summary>Older settings files only: the calorie target, moved to the database with its start date (<see cref="Services.TargetStore"/>).</summary>
+    [Obsolete("Targets are in the database: use ITargetStore.")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? CalorieTarget { get; set; }
 
-    /// <summary>Daily protein target in grams, or null when not set yet.</summary>
+    /// <summary>Older settings files only: the protein target, moved to the database like <see cref="CalorieTarget"/>.</summary>
+    [Obsolete("Targets are in the database: use ITargetStore.")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? ProteinTarget { get; set; }
 
     public int StrengthDaysPerWeek { get; set; } = 3;

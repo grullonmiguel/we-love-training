@@ -17,12 +17,22 @@ public sealed partial class CoachViewModel : PageViewModelBase
 {
     private readonly ICheckInStore _store;
     private readonly ISettingsService _settings;
+    private readonly ITargetStore _targets;
+    private readonly IBodyFatStore _bodyFat;
     private readonly ISnackbarService _snackbar;
     private readonly ILogger<CoachViewModel> _logger;
 
-    public CoachViewModel(ICheckInStore store, ISettingsService settings, ISnackbarService snackbar, ILogger<CoachViewModel> logger)
+    public CoachViewModel(
+        ICheckInStore store,
+        ISettingsService settings,
+        ITargetStore targets,
+        IBodyFatStore bodyFat,
+        ISnackbarService snackbar,
+        ILogger<CoachViewModel> logger)
     {
         _store = store;
+        _targets = targets;
+        _bodyFat = bodyFat;
         _settings = settings;
         _snackbar = snackbar;
         _logger = logger;
@@ -68,7 +78,17 @@ public sealed partial class CoachViewModel : PageViewModelBase
             var (current, text) = await Task.Run(() =>
             {
                 var thisWeek = _store.Get(week);
-                return (thisWeek, CoachSummary.Build(week, thisWeek, _store.Get(week.AddDays(-7)), settings, WeightTrend.Build(_store.List())));
+                // The targets in effect on the week's last day.
+                var lastDay = week.AddDays(6);
+                return (thisWeek, CoachSummary.Build(
+                    week,
+                    thisWeek,
+                    _store.Get(week.AddDays(-7)),
+                    settings,
+                    WeightTrend.Build(_store.List()),
+                    DatedTargets.On(_targets.History(TargetKind.Calories), lastDay),
+                    DatedTargets.On(_targets.History(TargetKind.Protein), lastDay),
+                    _bodyFat.List()));
             });
             Summary = text;
             Notice = current is null ? "Nothing is answered for this week yet. Fill in the Check-in first."

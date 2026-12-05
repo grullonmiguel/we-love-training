@@ -60,7 +60,7 @@
                          Margin="0,0,-16,0">
                 <controls:FeatureCard Icon="Fire"
                                       Title="Calories"
-                                      Text="Your daily calorie target.">
+                                      Text="Your daily calorie target. A change counts from today; earlier days keep the target they had.">
                     <TextBox Style="{StaticResource OutlinedTextBoxStyle}"
                              Text="{Binding CalorieTarget, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.Name="Calories per day"
@@ -69,7 +69,7 @@
 
                 <controls:FeatureCard Icon="FoodDrumstickOutline"
                                       Title="Protein"
-                                      Text="Your daily protein target.">
+                                      Text="Your daily protein target. A change counts from today; earlier days keep the target they had.">
                     <TextBox Style="{StaticResource OutlinedTextBoxStyle}"
                              Text="{Binding ProteinTarget, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.Name="Protein per day"
