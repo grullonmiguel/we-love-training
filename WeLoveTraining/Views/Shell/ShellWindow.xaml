@@ -56,7 +56,8 @@
                     <Border DockPanel.Dock="Top" Height="{StaticResource CaptionHeight}" />
 
                     <Grid>
-                        <controls:PageHost Page="{Binding CurrentPage}" />
+                        <!-- Pages report field errors themselves; without this the whole page would get a red error border. -->
+                        <controls:PageHost Page="{Binding CurrentPage, ValidatesOnNotifyDataErrors=False}" />
                         <materialDesign:Snackbar MessageQueue="{Binding SnackbarMessageQueue}"
                                                  VerticalAlignment="Bottom"
                                                  HorizontalAlignment="Stretch" />

@@ -3,32 +3,121 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:controls="clr-namespace:WeLoveTraining.Controls">
-    <StackPanel Margin="{StaticResource PagePadding}">
-        <controls:PageHeader Title="{Binding Title}" Description="Keys, targets, safety notes and theme." />
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="{StaticResource PagePadding}"
+                    MaxWidth="760"
+                    HorizontalAlignment="Left">
+            <controls:PageHeader Title="{Binding Title}" />
 
-        <TextBlock Text="Primary color" Style="{StaticResource SubtitleTextStyle}" Margin="0,0,0,12" />
+            <TextBlock Text="Changes are saved as you make them."
+                       Style="{StaticResource CaptionTextStyle}"
+                       Margin="0,0,0,16" />
 
-        <ItemsControl ItemsSource="{Binding ColorOptions}">
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <WrapPanel />
-                </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                    <Button Style="{StaticResource SwatchButtonStyle}"
-                            Background="{Binding Brush}"
-                            ToolTip="{Binding Name}"
-                            AutomationProperties.Name="{Binding Name}"
-                            Command="{Binding DataContext.SelectColorCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                            CommandParameter="{Binding}">
-                        <materialDesign:PackIcon Kind="Check"
-                                                 Width="20"
-                                                 Height="20"
-                                                 Visibility="{Binding IsSelected, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                    </Button>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
-    </StackPanel>
+            <!-- Targets: Home and Nutrition compare against these. -->
+            <controls:SectionCard Header="Targets">
+                <Grid Margin="0,4,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBox Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                             Text="{Binding CalorieTarget, UpdateSourceTrigger=PropertyChanged}"
+                             materialDesign:HintAssist.Hint="Calories per day"
+                             materialDesign:TextFieldAssist.SuffixText="kcal" />
+
+                    <TextBox Grid.Column="2"
+                             Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                             Text="{Binding ProteinTarget, UpdateSourceTrigger=PropertyChanged}"
+                             materialDesign:HintAssist.Hint="Protein per day"
+                             materialDesign:TextFieldAssist.SuffixText="g" />
+
+                    <ComboBox Grid.Column="4"
+                              Style="{StaticResource MaterialDesignOutlinedComboBox}"
+                              ItemsSource="{Binding StrengthDayOptions}"
+                              SelectedItem="{Binding StrengthDaysPerWeek}"
+                              materialDesign:HintAssist.Hint="Strength days per week" />
+                </Grid>
+            </controls:SectionCard>
+
+            <!-- Safety notes: the AI coach is told to respect these. -->
+            <controls:SectionCard Header="Safety notes">
+                <StackPanel Margin="0,4,0,12">
+                    <TextBlock Text="Injuries, medical conditions and exercises to avoid. The AI coach is told to respect these. This is not medical advice."
+                               Style="{StaticResource BodyTextStyle}"
+                               Margin="0,0,0,12" />
+
+                    <TextBox Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                             Text="{Binding SafetyNotes, UpdateSourceTrigger=PropertyChanged}"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             MinHeight="96"
+                             VerticalContentAlignment="Top"
+                             materialDesign:HintAssist.Hint="For example: none reported"
+                             AutomationProperties.Name="Safety notes" />
+                </StackPanel>
+            </controls:SectionCard>
+
+            <!-- AI coach: only the choice and its key for now; nothing is sent anywhere yet. -->
+            <controls:SectionCard Header="AI coach">
+                <StackPanel Margin="0,4,0,12">
+                    <ComboBox Style="{StaticResource MaterialDesignOutlinedComboBox}"
+                              ItemsSource="{Binding AiProviderOptions}"
+                              DisplayMemberPath="Value"
+                              SelectedValuePath="Key"
+                              SelectedValue="{Binding AiProvider}"
+                              materialDesign:HintAssist.Hint="How the coach runs" />
+
+                    <PasswordBox Style="{StaticResource MaterialDesignOutlinedRevealPasswordBox}"
+                                 Margin="0,16,0,0"
+                                 Visibility="{Binding IsAiKeyNeeded, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                 materialDesign:PasswordBoxAssist.Password="{Binding AiApiKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 materialDesign:HintAssist.Hint="Gemini API key"
+                                 materialDesign:HintAssist.HelperText="Stored encrypted for your Windows account." />
+                </StackPanel>
+            </controls:SectionCard>
+
+            <!-- Hevy: the key the app will use to read her workouts. -->
+            <controls:SectionCard Header="Hevy">
+                <StackPanel Margin="0,4,0,20">
+                    <PasswordBox Style="{StaticResource MaterialDesignOutlinedRevealPasswordBox}"
+                                 materialDesign:PasswordBoxAssist.Password="{Binding HevyApiKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 materialDesign:HintAssist.Hint="Hevy API key"
+                                 materialDesign:HintAssist.HelperText="From the Hevy app's developer settings (Hevy Pro). Stored encrypted for your Windows account." />
+                </StackPanel>
+            </controls:SectionCard>
+
+            <!-- Theme: applied and saved as soon as a color is picked. -->
+            <controls:SectionCard Header="Theme">
+                <ItemsControl ItemsSource="{Binding ColorOptions}"
+                              Margin="0,4,0,8">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource SwatchButtonStyle}"
+                                    Background="{Binding Brush}"
+                                    ToolTip="{Binding Name}"
+                                    AutomationProperties.Name="{Binding Name}"
+                                    Command="{Binding DataContext.SelectColorCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    CommandParameter="{Binding}">
+                                <materialDesign:PackIcon Kind="Check"
+                                                         Width="20"
+                                                         Height="20"
+                                                         Visibility="{Binding IsSelected, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </controls:SectionCard>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

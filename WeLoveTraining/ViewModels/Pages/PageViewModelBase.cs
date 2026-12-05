@@ -2,8 +2,11 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace WeLoveTraining.ViewModels.Pages;
 
-/// <summary>Base class for every page shown in the main content area.</summary>
-public abstract class PageViewModelBase : ObservableObject, IPageViewModel
+/// <summary>
+/// Base class for every page shown in the main content area. An <see cref="ObservableValidator"/> (an ObservableObject
+/// that also reports field errors), so form pages can use [NotifyDataErrorInfo] with validation attributes.
+/// </summary>
+public abstract class PageViewModelBase : ObservableValidator, IPageViewModel
 {
     public abstract string Title { get; }
 
