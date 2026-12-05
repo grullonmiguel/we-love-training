@@ -12,7 +12,7 @@
     <sys:Double x:Key="SidebarCollapsedWidth">56</sys:Double>
 
     <!-- Height of the full-width top bar (drag area + caption buttons + brand block). -->
-    <sys:Double x:Key="CaptionHeight">44</sys:Double>
+    <sys:Double x:Key="CaptionHeight">60</sys:Double>
     <sys:Double x:Key="CaptionButtonWidth">46</sys:Double>
 
     <!-- Resize grip thickness around the window. -->

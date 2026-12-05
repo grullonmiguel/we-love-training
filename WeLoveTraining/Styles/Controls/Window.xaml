@@ -6,6 +6,8 @@
     <!-- A style can only resolve StaticResource keys from its own file and the files merged into it, so merge the tokens. -->
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="../Tokens/Tokens.xaml" />
+        <!-- Logo geometries, used only by AppMarkStyle below. -->
+        <ResourceDictionary Source="../../Assets/Logo.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
 
@@ -136,26 +138,29 @@
         <Setter Property="Foreground" Value="{StaticResource AppForegroundBrush}" />
     </Style>
     <!--
-        APP MARK in the top bar: an icon and the app name in the primary color (it sits on the light top bar). Replace the icon
-        (Tag = a PackIconKind) or the whole template with your own logo.
+        APP MARK in the top bar: the logo (Assets/Logo.xaml), icon | divider | lettering. Content (the app name) is the
+        accessible name only; the lettering is drawn, not text.
     -->
     <Style x:Key="AppMarkStyle" TargetType="{x:Type ContentControl}">
-        <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type ContentControl}">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <materialDesign:PackIcon Kind="ApplicationOutline"
-                                                 Width="20"
-                                                 Height="20"
-                                                 VerticalAlignment="Center"
-                                                 Margin="0,0,8,0"
-                                                 Foreground="{TemplateBinding Foreground}" />
-                        <TextBlock Text="{TemplateBinding Content}"
-                                   VerticalAlignment="Center"
-                                   FontSize="{StaticResource FontSizeBody}"
-                                   FontWeight="SemiBold"
-                                   Foreground="{TemplateBinding Foreground}" />
+                    <StackPanel Orientation="Horizontal"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="{TemplateBinding Content}">
+                        <Viewbox Height="40">
+                            <Canvas Width="{StaticResource LogoIconWidth}" Height="{StaticResource LogoIconHeight}">
+                                <Path Data="{StaticResource LogoIconGeometry}" Fill="{StaticResource LogoInkBrush}" />
+                                <Path Data="{StaticResource LogoHeartGeometry}" Fill="{StaticResource LogoAccentBrush}" />
+                            </Canvas>
+                        </Viewbox>
+                        <Border Width="1" Height="28" Margin="10,0" Background="{StaticResource LogoDividerBrush}" />
+                        <Viewbox Height="30">
+                            <Canvas Width="{StaticResource LogoTextWidth}" Height="{StaticResource LogoTextHeight}">
+                                <Path Data="{StaticResource LogoTextGeometry}" Fill="{StaticResource LogoInkBrush}" />
+                                <Path Data="{StaticResource LogoSwooshGeometry}" Fill="{StaticResource LogoAccentBrush}" />
+                            </Canvas>
+                        </Viewbox>
                     </StackPanel>
                 </ControlTemplate>
             </Setter.Value>
