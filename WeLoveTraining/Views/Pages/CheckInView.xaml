@@ -79,13 +79,20 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto"
+    <ScrollViewer x:Name="PageScroll"
+                  VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="{StaticResource PagePadding}">
             <controls:PageHeader Title="{Binding Title}">
-                <!-- Which week, and whether it is still a draft. -->
+                <!-- Which week, and whether it is still a draft; on an earlier week, a way back to this one. -->
                 <controls:PageHeader.Actions>
                     <StackPanel Orientation="Horizontal">
+                        <Button Content="Back to this week"
+                                Style="{StaticResource TextButtonStyle}"
+                                Command="{Binding OpenThisWeekCommand}"
+                                Visibility="{Binding IsCurrentWeek, Converter={StaticResource InverseBooleanToVisibilityConverter}}"
+                                Margin="0,0,12,0" />
+
                         <TextBlock Text="{Binding WeekLabel}"
                                    Style="{StaticResource BodyTextStyle}"
                                    FontWeight="SemiBold"
@@ -195,6 +202,70 @@
                     Command="{Binding SubmitCommand}"
                     HorizontalAlignment="Left"
                     Margin="0,8,0,24" />
+
+            <!-- Earlier weeks, newest first. Open shows that week in the form above, where it can be edited. -->
+            <TextBlock Text="Past check-ins"
+                       Style="{StaticResource SubtitleTextStyle}"
+                       Margin="0,8,0,12" />
+
+            <Border Style="{StaticResource ContentCardStyle}"
+                    Padding="20,8">
+                <Grid>
+                    <TextBlock Text="No earlier check-ins yet. Each week you fill in is listed here."
+                               Margin="0,8">
+                        <TextBlock.Style>
+                            <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource BodyTextStyle}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding History.Count}" Value="0">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+
+                    <ItemsControl ItemsSource="{Binding History}"
+                                  Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="140" />
+                                        <ColumnDefinition Width="160" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <TextBlock Text="{Binding WeekLabel}"
+                                               Style="{StaticResource BodyTextStyle}"
+                                               FontWeight="SemiBold"
+                                               VerticalAlignment="Center" />
+
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding WeightLabel}"
+                                               Style="{StaticResource BodyTextStyle}"
+                                               VerticalAlignment="Center" />
+
+                                    <TextBlock Grid.Column="2"
+                                               Text="{Binding StatusLabel}"
+                                               Style="{StaticResource CaptionTextStyle}"
+                                               VerticalAlignment="Center" />
+
+                                    <Button Grid.Column="3"
+                                            Content="Open"
+                                            Style="{StaticResource TextButtonStyle}"
+                                            Command="{Binding DataContext.OpenWeekCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding WeekStart}"
+                                            Click="OnOpenWeekClick"
+                                            AutomationProperties.Name="{Binding WeekLabel, StringFormat=Open {0}}"
+                                            Margin="0" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

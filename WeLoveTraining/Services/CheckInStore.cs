@@ -1,6 +1,7 @@
 using System.Globalization;
 using Dapper;
 using Microsoft.Data.Sqlite;
+using WeLoveTraining.Models;
 using WeLoveTraining.Services.Interfaces;
 
 namespace WeLoveTraining.Services;
@@ -22,10 +23,24 @@ public sealed class CheckInStore(IDatabase database) : ICheckInStore
                 "SELECT question_key, value FROM check_in_answers WHERE check_in_id = @id;", new { id = row.Id })
             .ToDictionary(a => a.Key, a => a.Value);
 
-        var submittedAt = row.SubmittedAt is null
-            ? (DateTime?)null
-            : DateTime.Parse(row.SubmittedAt, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
-        return new CheckIn(weekStart, submittedAt, answers);
+        return new CheckIn(weekStart, ParseTime(row.SubmittedAt), answers);
+    }
+
+    public IReadOnlyList<CheckInSummary> List()
+    {
+        using var connection = database.Open();
+        return connection
+            .Query<(string Week, string? SubmittedAt, string? Weight)>(
+                """
+                SELECT c.week_start, c.submitted_at, a.value
+                FROM check_ins c
+                LEFT JOIN check_in_answers a ON a.check_in_id = c.id AND a.question_key = @key
+                ORDER BY c.week_start DESC;
+                """,
+                new { key = CheckInQuestions.BodyWeightKey })
+            .Select(r => new CheckInSummary(
+                DateOnly.ParseExact(r.Week, "yyyy-MM-dd", CultureInfo.InvariantCulture), ParseTime(r.SubmittedAt), r.Weight))
+            .ToList();
     }
 
     public void SaveAnswer(DateOnly weekStart, string questionKey, string? value)
@@ -62,6 +77,9 @@ public sealed class CheckInStore(IDatabase database) : ICheckInStore
             """,
             new { week = Format(weekStart), now = Now() },
             transaction);
+
+    private static DateTime? ParseTime(string? text) =>
+        text is null ? null : DateTime.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
 
     private static string Format(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 

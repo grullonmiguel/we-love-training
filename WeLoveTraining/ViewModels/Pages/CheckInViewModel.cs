@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -17,8 +18,11 @@ public sealed record CheckInGroup(string Name, IReadOnlyList<CheckInAnswerViewMo
     public bool IsGrid => Answers.All(a => a.Question.Kind != AnswerKind.Text);
 }
 
+/// <summary>One earlier week in the check-in history, ready to show.</summary>
+public sealed record PastCheckIn(DateOnly WeekStart, string WeekLabel, string WeightLabel, string StatusLabel);
+
 /// <summary>
-/// This week's check-in form. Every valid answer is saved as she types, so a draft survives closing the app;
+/// This week's check-in form, with the earlier weeks listed under it; opening one shows it in the same form for editing. Every valid answer is saved as she types, so a draft survives closing the app;
 /// Submit marks the week as done. Keep-alive (the default), so moving to another page loses nothing either.
 /// The page shows at once; the saved answers are read in the background and the cards are added one by one after.
 /// </summary>
@@ -27,6 +31,9 @@ public sealed partial class CheckInViewModel : PageViewModelBase
     private readonly ICheckInStore _store;
     private readonly ISnackbarService _snackbar;
     private readonly ILogger<CheckInViewModel> _logger;
+
+    // The current week when the form last loaded; a new week starting while the page stays alive reloads it.
+    private DateOnly _currentWeekAtLoad;
 
     public CheckInViewModel(ICheckInStore store, ISnackbarService snackbar, ILogger<CheckInViewModel> logger)
     {
@@ -39,7 +46,7 @@ public sealed partial class CheckInViewModel : PageViewModelBase
 
     /// <summary>The Monday that starts this check-in's week.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(WeekLabel))]
+    [NotifyPropertyChangedFor(nameof(WeekLabel), nameof(IsCurrentWeek))]
     private DateOnly weekStart;
 
     [ObservableProperty]
@@ -48,25 +55,36 @@ public sealed partial class CheckInViewModel : PageViewModelBase
 
     /// <summary>True once every card is on the page; Submit waits for it.</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SubmitCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SubmitCommand), nameof(OpenWeekCommand), nameof(OpenThisWeekCommand))]
     private bool isLoaded;
 
     public ObservableCollection<CheckInGroup> Groups { get; } = [];
 
-    public string WeekLabel => $"Week of {WeekStart:dddd, MMMM d}";
+    /// <summary>Every saved week except the current one, newest first.</summary>
+    public ObservableCollection<PastCheckIn> History { get; } = [];
+
+    public string WeekLabel => $"Week of {LongWeek(WeekStart)}";
+
+    public bool IsCurrentWeek => WeekStart == CurrentWeekStart();
 
     public bool IsSubmitted => SubmittedAt is not null;
 
     public string StatusLabel => SubmittedAt is { } at ? $"Submitted {at:MMM d, h:mm tt}" : "Draft";
 
-    // First visit, or the page stayed alive into a new week: load that week's form.
+    // First visit, or the page stayed alive into a new week: load this week's form. An earlier week she opened stays open.
     public override void OnNavigatedTo()
     {
-        if (CurrentWeekStart() != WeekStart)
+        if (CurrentWeekStart() != _currentWeekAtLoad)
         {
-            _ = LoadAsync();
+            _ = LoadAsync(CurrentWeekStart());
         }
     }
+
+    [RelayCommand(CanExecute = nameof(IsLoaded))]
+    private Task OpenWeekAsync(DateOnly week) => LoadAsync(week);
+
+    [RelayCommand(CanExecute = nameof(IsLoaded))]
+    private Task OpenThisWeekAsync() => LoadAsync(CurrentWeekStart());
 
     [RelayCommand(CanExecute = nameof(IsLoaded))]
     private void Submit()
@@ -83,6 +101,7 @@ public sealed partial class CheckInViewModel : PageViewModelBase
         {
             _store.Submit(WeekStart);
             SubmittedAt = _store.Get(WeekStart)?.SubmittedAt;
+            ShowHistory(_store.List());
             _snackbar.Show("Check-in submitted. Nice work!");
         }
         catch (Exception ex)
@@ -92,18 +111,19 @@ public sealed partial class CheckInViewModel : PageViewModelBase
         }
     }
 
-    private async Task LoadAsync()
+    private async Task LoadAsync(DateOnly week)
     {
         IsLoaded = false;
         Groups.Clear();
-        var week = CurrentWeekStart();
+        _currentWeekAtLoad = CurrentWeekStart();
         WeekStart = week;
 
         try
         {
             // The first read also loads SQLite and checks the schema: keep it off the UI thread.
-            var saved = await Task.Run(() => _store.Get(week));
+            var (saved, history) = await Task.Run(() => (_store.Get(week), _store.List()));
             SubmittedAt = saved?.SubmittedAt;
+            ShowHistory(history);
 
             foreach (var group in CheckInQuestions.All.GroupBy(q => q.Group))
             {
@@ -120,9 +140,27 @@ public sealed partial class CheckInViewModel : PageViewModelBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Could not load the check-in for {Week}", week);
-            _snackbar.Show("Could not load this week's check-in. Check the logs if this keeps happening.");
+            _snackbar.Show("Could not load this check-in. Check the logs if this keeps happening.");
         }
     }
+
+    private void ShowHistory(IReadOnlyList<CheckInSummary> saved)
+    {
+        var current = CurrentWeekStart();
+        History.Clear();
+        foreach (var item in saved.Where(s => s.WeekStart != current))
+        {
+            var weight = double.TryParse(item.BodyWeight, NumberStyles.Float, CultureInfo.InvariantCulture, out var lbs)
+                ? $"{lbs.ToString("0.#", CultureInfo.CurrentCulture)} lbs"
+                : "No weight";
+            var status = item.SubmittedAt is { } at ? $"Submitted {at:MMM d}" : "Not submitted";
+            History.Add(new PastCheckIn(item.WeekStart, $"Week of {LongWeek(item.WeekStart)}", weight, status));
+        }
+    }
+
+    // The year only when it is not this year's.
+    private static string LongWeek(DateOnly week) =>
+        week.ToString(week.Year == DateTime.Today.Year ? "dddd, MMMM d" : "dddd, MMMM d, yyyy", CultureInfo.CurrentCulture);
 
     private void SaveAnswer(string questionKey, string? value)
     {

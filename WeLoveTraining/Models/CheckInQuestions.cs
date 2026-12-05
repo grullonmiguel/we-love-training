@@ -3,6 +3,9 @@ namespace WeLoveTraining.Models;
 /// <summary>The weekly check-in form, in display order, grouped by <see cref="CheckInQuestion.Group"/>.</summary>
 public static class CheckInQuestions
 {
+    /// <summary>The body weight question; the check-in history shows its answer for each week.</summary>
+    public const string BodyWeightKey = "body_weight";
+
     // shortcut: placeholder questions; only body weight and energy are the coach's. Replace with the coach's real 21
     // when they arrive, keeping the keys of any question that stays so earlier answers still line up.
     /// <summary>Material Design icon name (PackIconKind) shown beside each group's title.</summary>
@@ -17,7 +20,7 @@ public static class CheckInQuestions
 
     public static IReadOnlyList<CheckInQuestion> All { get; } =
     [
-        new("body_weight", "Body", "Body weight", AnswerKind.Number, "lbs", 60, 550),
+        new(BodyWeightKey, "Body", "Body weight", AnswerKind.Number, "lbs", 60, 550),
         new("waist", "Body", "Waist", AnswerKind.Number, "in", 15, 80, Optional: true),
         new("hips", "Body", "Hips", AnswerKind.Number, "in", 20, 80, Optional: true),
 
