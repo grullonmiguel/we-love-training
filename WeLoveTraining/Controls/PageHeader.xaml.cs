@@ -1,32 +1,31 @@
 using System.Windows;
 using System.Windows.Controls;
 
-namespace WeLoveTraining.Controls
+namespace WeLoveTraining.Controls;
+
+/// <summary>Title and short description shown at the top of each page.</summary>
+public partial class PageHeader : UserControl
 {
-    /// <summary>Title and short description shown at the top of each page.</summary>
-    public partial class PageHeader : UserControl
+    public static readonly DependencyProperty TitleProperty = DependencyProperty.Register(
+        nameof(Title), typeof(string), typeof(PageHeader), new PropertyMetadata(string.Empty));
+
+    public static readonly DependencyProperty DescriptionProperty = DependencyProperty.Register(
+        nameof(Description), typeof(string), typeof(PageHeader), new PropertyMetadata(string.Empty));
+
+    public PageHeader()
     {
-        public static readonly DependencyProperty TitleProperty = DependencyProperty.Register(
-            nameof(Title), typeof(string), typeof(PageHeader), new PropertyMetadata(string.Empty));
+        InitializeComponent();
+    }
 
-        public static readonly DependencyProperty DescriptionProperty = DependencyProperty.Register(
-            nameof(Description), typeof(string), typeof(PageHeader), new PropertyMetadata(string.Empty));
+    public string Title
+    {
+        get => (string)GetValue(TitleProperty);
+        set => SetValue(TitleProperty, value);
+    }
 
-        public PageHeader()
-        {
-            InitializeComponent();
-        }
-
-        public string Title
-        {
-            get => (string)GetValue(TitleProperty);
-            set => SetValue(TitleProperty, value);
-        }
-
-        public string Description
-        {
-            get => (string)GetValue(DescriptionProperty);
-            set => SetValue(DescriptionProperty, value);
-        }
+    public string Description
+    {
+        get => (string)GetValue(DescriptionProperty);
+        set => SetValue(DescriptionProperty, value);
     }
 }

@@ -15,6 +15,18 @@
     <DataTemplate DataType="{x:Type pages:HomeViewModel}">
         <pageViews:HomeView />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type pages:CheckInViewModel}">
+        <pageViews:CheckInView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type pages:TrainingViewModel}">
+        <pageViews:TrainingView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type pages:NutritionViewModel}">
+        <pageViews:NutritionView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type pages:CoachViewModel}">
+        <pageViews:CoachView />
+    </DataTemplate>
     <DataTemplate DataType="{x:Type pages:SettingsViewModel}">
         <pageViews:SettingsView />
     </DataTemplate>

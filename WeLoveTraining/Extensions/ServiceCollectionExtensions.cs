@@ -5,33 +5,36 @@ using WeLoveTraining.ViewModels.Pages;
 using WeLoveTraining.ViewModels.Shell;
 using WeLoveTraining.Views.Shell;
 
-namespace WeLoveTraining.Extensions
+namespace WeLoveTraining.Extensions;
+
+/// <summary>All DI registrations for the app, in one place.</summary>
+public static class ServiceCollectionExtensions
 {
-    /// <summary>All DI registrations for the app, in one place.</summary>
-    public static class ServiceCollectionExtensions
+    public static IServiceCollection AddAppServices(this IServiceCollection services)
     {
-        public static IServiceCollection AddAppServices(this IServiceCollection services)
-        {
-            // Services (one instance for the whole app).
-            services.AddSingleton<ISettingsService, SettingsService>();
-            services.AddSingleton<IThemeService, ThemeService>();
-            services.AddSingleton<INavigationService, NavigationService>();
-            services.AddSingleton<IDialogService, DialogService>();
-            services.AddSingleton<ISnackbarService, SnackbarService>();
-            services.AddSingleton<IEventLogService, EventLogService>();
-            services.AddSingleton<IFilePickerService, FilePickerService>();
+        // Services (one instance for the whole app).
+        services.AddSingleton<ISettingsService, SettingsService>();
+        services.AddSingleton<IThemeService, ThemeService>();
+        services.AddSingleton<INavigationService, NavigationService>();
+        services.AddSingleton<IDialogService, DialogService>();
+        services.AddSingleton<ISnackbarService, SnackbarService>();
+        services.AddSingleton<IEventLogService, EventLogService>();
+        services.AddSingleton<IFilePickerService, FilePickerService>();
 
-            // Shell.
-            services.AddSingleton<ShellViewModel>();
-            services.AddSingleton<ShellWindow>();
+        // Shell.
+        services.AddSingleton<ShellViewModel>();
+        services.AddSingleton<ShellWindow>();
 
-            // Pages are transient: NavigationService decides which instances to keep alive.
-            // Register new pages here and map them to a view in Views/ViewTemplates.xaml.
-            services.AddTransient<HomeViewModel>();
-            services.AddTransient<SettingsViewModel>();
-            services.AddTransient<AboutViewModel>();
+        // Pages are transient: NavigationService decides which instances to keep alive.
+        // Register new pages here and map them to a view in Views/ViewTemplates.xaml.
+        services.AddTransient<HomeViewModel>();
+        services.AddTransient<CheckInViewModel>();
+        services.AddTransient<TrainingViewModel>();
+        services.AddTransient<NutritionViewModel>();
+        services.AddTransient<CoachViewModel>();
+        services.AddTransient<SettingsViewModel>();
+        services.AddTransient<AboutViewModel>();
 
-            return services;
-        }
+        return services;
     }
 }

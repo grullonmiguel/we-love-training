@@ -1,12 +1,11 @@
 using System.Windows.Controls;
 
-namespace WeLoveTraining.Views.Dialogs
+namespace WeLoveTraining.Views.Dialogs;
+
+public partial class EditValueDialogView : UserControl
 {
-    public partial class EditValueDialogView : UserControl
+    public EditValueDialogView()
     {
-        public EditValueDialogView()
-        {
-            InitializeComponent();
-        }
+        InitializeComponent();
     }
 }

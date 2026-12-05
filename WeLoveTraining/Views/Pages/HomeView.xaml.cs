@@ -1,12 +1,11 @@
 using System.Windows.Controls;
 
-namespace WeLoveTraining.Views.Pages
+namespace WeLoveTraining.Views.Pages;
+
+public partial class HomeView : UserControl
 {
-    public partial class HomeView : UserControl
+    public HomeView()
     {
-        public HomeView()
-        {
-            InitializeComponent();
-        }
+        InitializeComponent();
     }
 }

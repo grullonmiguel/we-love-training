@@ -79,7 +79,7 @@
         <!-- Caption buttons live above the DialogHost so they still work while a dialog is open. -->
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
             <!--
-                Settings menu: three dots left of the minimize button. Opens a small popup with Themes and About, which
+                Settings menu: three dots left of the minimize button. Opens a small popup with Settings and About, which
                 are no longer in the sidebar. The popup closes after a choice (StaysOpen="False"). Look: SettingsMenuStyle
                 in Styles/Controls/Window.xaml.
             -->
@@ -90,10 +90,10 @@
                     <materialDesign:PackIcon Kind="DotsHorizontal" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </materialDesign:PopupBox.ToggleContent>
                 <StackPanel MinWidth="160">
-                    <Button Command="{Binding OpenThemesCommand}" Style="{StaticResource MenuItemButtonStyle}">
+                    <Button Command="{Binding OpenSettingsCommand}" Style="{StaticResource MenuItemButtonStyle}">
                         <StackPanel Orientation="Horizontal">
-                            <materialDesign:PackIcon Kind="PaletteOutline" Width="20" Height="20" Margin="0,0,12,0" />
-                            <TextBlock Text="Themes" />
+                            <materialDesign:PackIcon Kind="CogOutline" Width="20" Height="20" Margin="0,0,12,0" />
+                            <TextBlock Text="Settings" />
                         </StackPanel>
                     </Button>
                     <Button Command="{Binding OpenAboutCommand}" Style="{StaticResource MenuItemButtonStyle}">

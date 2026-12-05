@@ -4,7 +4,7 @@
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:controls="clr-namespace:WeLoveTraining.Controls">
     <StackPanel Margin="{StaticResource PagePadding}">
-        <controls:PageHeader Title="Themes" Description="Pick a primary color. The whole app changes immediately and the choice is remembered." />
+        <controls:PageHeader Title="{Binding Title}" Description="Keys, targets, safety notes and theme." />
 
         <TextBlock Text="Primary color" Style="{StaticResource SubtitleTextStyle}" Margin="0,0,0,12" />
 
