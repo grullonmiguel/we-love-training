@@ -9,10 +9,28 @@
         <StackPanel Margin="{StaticResource PagePadding}">
             <controls:PageHeader Title="{Binding Title}">
                 <controls:PageHeader.Actions>
-                    <TextBlock Text="{Binding WeekLabel}"
-                               Style="{StaticResource BodyTextStyle}"
-                               FontWeight="SemiBold"
-                               VerticalAlignment="Center" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding WeekLabel}"
+                                   Style="{StaticResource BodyTextStyle}"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Right" />
+
+                        <!-- The program's week from Settings; hidden until a program is set. -->
+                        <TextBlock Text="{Binding ProgramStatus}"
+                                   Foreground="{DynamicResource MaterialDesign.Brush.Primary}"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Right">
+                            <TextBlock.Style>
+                                <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource CaptionTextStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ProgramStatus}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
                 </controls:PageHeader.Actions>
             </controls:PageHeader>
 
@@ -87,6 +105,36 @@
                                         Visibility="{Binding HasWeightTrend, Converter={StaticResource BooleanToVisibilityConverter}}" />
                 </StackPanel>
             </Border>
+
+            <!-- Waist and hips, side by side. Both are optional in the check-in, so a chart starts once two weeks have one. -->
+            <TextBlock Text="Measurements"
+                       Style="{StaticResource SubtitleTextStyle}"
+                       Margin="0,8,0,12" />
+
+            <UniformGrid Columns="2"
+                         Margin="0,0,-16,0">
+                <controls:FeatureCard Icon="TapeMeasure"
+                                      Title="Waist"
+                                      Text="{Binding WaistSummary, TargetNullValue='No waist measurement yet.'}">
+                    <lvc:CartesianChart Series="{Binding WaistSeries}"
+                                        XAxes="{Binding WaistXAxes}"
+                                        YAxes="{Binding WaistYAxes}"
+                                        Height="180"
+                                        AutomationProperties.Name="{Binding WaistSummary}"
+                                        Visibility="{Binding HasWaist, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                </controls:FeatureCard>
+
+                <controls:FeatureCard Icon="TapeMeasure"
+                                      Title="Hips"
+                                      Text="{Binding HipsSummary, TargetNullValue='No hips measurement yet.'}">
+                    <lvc:CartesianChart Series="{Binding HipsSeries}"
+                                        XAxes="{Binding HipsXAxes}"
+                                        YAxes="{Binding HipsYAxes}"
+                                        Height="180"
+                                        AutomationProperties.Name="{Binding HipsSummary}"
+                                        Visibility="{Binding HasHips, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                </controls:FeatureCard>
+            </UniformGrid>
 
             <!-- The 1 to 5 answers: weeks across, questions down. The tint shows the number only (darker is higher), since
                  for some questions 5 is good and for others (stress, hunger, soreness) 5 is the most. -->

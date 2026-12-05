@@ -14,6 +14,15 @@ public sealed class AppSettings
 
     public int StrengthDaysPerWeek { get; set; } = 3;
 
+    /// <summary>The day her check-in week starts. Check-ins are stored by that day, so changing it starts a new week.</summary>
+    public DayOfWeek WeekStartDay { get; set; } = DayOfWeek.Monday;
+
+    /// <summary>The first day of her training program, or null when not set.</summary>
+    public DateOnly? ProgramStart { get; set; }
+
+    /// <summary>The program's week types in order, comma-separated (for example "Carga, Carga, CHOQUE, Descarga").</summary>
+    public string ProgramWeeks { get; set; } = string.Empty;
+
     /// <summary>Injuries, conditions and exercise limits the AI coach must respect.</summary>
     public string SafetyNotes { get; set; } = string.Empty;
 

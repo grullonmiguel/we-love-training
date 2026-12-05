@@ -7,20 +7,24 @@ namespace WeLoveTraining.Helpers;
 public sealed record WeightPoint(DateOnly Week, double Lbs, double Average);
 
 /// <summary>
-/// Body weight over time for the Check-in page's chart. The 4-week average evens out normal week-to-week swings, so a
+/// Body weight (and the waist and hips measurements) over time for the Home page's charts. The 4-week average evens out normal week-to-week swings, so a
 /// single heavy or light week doesn't look like progress or failure.
 /// </summary>
 public static class WeightTrend
 {
     /// <summary>Weeks with a weight, oldest first. Each average covers that week's weight and any from the three weeks before.</summary>
-    public static IReadOnlyList<WeightPoint> Build(IEnumerable<CheckInSummary> checkIns)
+    public static IReadOnlyList<WeightPoint> Build(IEnumerable<CheckInSummary> checkIns) =>
+        Build(checkIns.Select(c => (c.WeekStart, c.BodyWeight ?? string.Empty)));
+
+    /// <summary>The same for any number answer (waist, hips), from its stored values; values that aren't numbers are skipped.</summary>
+    public static IReadOnlyList<WeightPoint> Build(IEnumerable<(DateOnly WeekStart, string Value)> answers)
     {
         var weights = new List<(DateOnly Week, double Lbs)>();
-        foreach (var checkIn in checkIns)
+        foreach (var (week, value) in answers)
         {
-            if (double.TryParse(checkIn.BodyWeight, NumberStyles.Float, CultureInfo.InvariantCulture, out var lbs))
+            if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number))
             {
-                weights.Add((checkIn.WeekStart, lbs));
+                weights.Add((week, number));
             }
         }
 
@@ -34,7 +38,7 @@ public static class WeightTrend
     }
 
     /// <summary>The chart in one line (also what a screen reader hears): latest weight, its average, and the change since the first. Null with no weights.</summary>
-    public static string? Summary(IReadOnlyList<WeightPoint> points)
+    public static string? Summary(IReadOnlyList<WeightPoint> points, string unit = "lbs")
     {
         if (points.Count == 0)
         {
@@ -43,28 +47,31 @@ public static class WeightTrend
 
         var first = points[0];
         var latest = points[^1];
-        var text = $"Latest {Lbs(latest.Lbs)} · 4-week average {Lbs(latest.Average)}";
+        var text = $"Latest {Amount(latest.Lbs, unit)} · 4-week average {Amount(latest.Average, unit)}";
         if (points.Count == 1)
         {
             return text;
         }
 
-        return $"{text} · {ChangeSince(first, latest)}";
+        return $"{text} · {ChangeSince(first, latest, unit)}";
     }
 
     /// <summary>"down 0.9 lbs since Nov 16", "up 1.2 lbs since ..." or "no change since ...".</summary>
-    public static string ChangeSince(WeightPoint from, WeightPoint to)
+    public static string ChangeSince(WeightPoint from, WeightPoint to, string unit = "lbs")
     {
         var change = Math.Round(to.Lbs - from.Lbs, 1);
         var direction = change switch
         {
-            < 0 => $"down {Lbs(-change)}",
-            > 0 => $"up {Lbs(change)}",
+            < 0 => $"down {Amount(-change, unit)}",
+            > 0 => $"up {Amount(change, unit)}",
             _ => "no change",
         };
         return $"{direction} since {from.Week.ToString("MMM d", CultureInfo.CurrentCulture)}";
     }
 
     /// <summary>A weight for display: "146.1 lbs".</summary>
-    public static string Lbs(double value) => $"{value.ToString("0.#", CultureInfo.CurrentCulture)} lbs";
+    public static string Lbs(double value) => Amount(value, "lbs");
+
+    /// <summary>An amount for display: "30.5 in".</summary>
+    public static string Amount(double value, string unit) => $"{value.ToString("0.#", CultureInfo.CurrentCulture)} {unit}";
 }

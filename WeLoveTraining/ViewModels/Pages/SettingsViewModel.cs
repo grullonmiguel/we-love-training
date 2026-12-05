@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using WeLoveTraining.Helpers;
 using WeLoveTraining.Models;
+using WeLoveTraining.Services;
 using WeLoveTraining.Services.Interfaces;
 
 namespace WeLoveTraining.ViewModels.Pages;
@@ -15,6 +16,7 @@ public sealed partial class SettingsViewModel : PageViewModelBase
     private readonly ISettingsService _settings;
     private readonly IDatabase _database;
     private readonly IFilePickerService _filePicker;
+    private readonly IDialogService _dialogs;
     private readonly ISnackbarService _snackbar;
     private readonly ILogger<SettingsViewModel> _logger;
     private readonly bool _loaded;
@@ -24,6 +26,7 @@ public sealed partial class SettingsViewModel : PageViewModelBase
         ISettingsService settings,
         IDatabase database,
         IFilePickerService filePicker,
+        IDialogService dialogs,
         ISnackbarService snackbar,
         ILogger<SettingsViewModel> logger)
     {
@@ -31,6 +34,7 @@ public sealed partial class SettingsViewModel : PageViewModelBase
         _settings = settings;
         _database = database;
         _filePicker = filePicker;
+        _dialogs = dialogs;
         _snackbar = snackbar;
         _logger = logger;
         ColorOptions = AppDefaults.Palette.Select(entry => new ColorOption(entry)).ToList();
@@ -44,6 +48,9 @@ public sealed partial class SettingsViewModel : PageViewModelBase
         CalorieTarget = current.CalorieTarget;
         ProteinTarget = current.ProteinTarget;
         StrengthDaysPerWeek = current.StrengthDaysPerWeek;
+        WeekStartDay = current.WeekStartDay;
+        ProgramStart = current.ProgramStart?.ToDateTime(TimeOnly.MinValue);
+        ProgramWeeks = current.ProgramWeeks;
         SafetyNotes = current.SafetyNotes;
         AiProvider = current.AiProvider;
         AiApiKey = Secrets.Unprotect(current.AiApiKeyProtected);
@@ -81,6 +88,22 @@ public sealed partial class SettingsViewModel : PageViewModelBase
     [ObservableProperty]
     private string safetyNotes = string.Empty;
 
+    /// <summary>Every day of the week, Monday first, with its name in her language.</summary>
+    public IReadOnlyList<KeyValuePair<DayOfWeek, string>> WeekStartOptions { get; } =
+        Enumerable.Range(1, 7).Select(i => (DayOfWeek)(i % 7))
+            .Select(d => new KeyValuePair<DayOfWeek, string>(d, System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(d)))
+            .ToList();
+
+    [ObservableProperty]
+    private DayOfWeek weekStartDay;
+
+    // DatePicker works in DateTime; the setting keeps the date only.
+    [ObservableProperty]
+    private DateTime? programStart;
+
+    [ObservableProperty]
+    private string programWeeks = string.Empty;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsAiKeyNeeded))]
     private AiProvider aiProvider;
@@ -98,6 +121,13 @@ public sealed partial class SettingsViewModel : PageViewModelBase
     partial void OnProteinTargetChanged(int? value) => SaveIfValid(value, nameof(ProteinTarget), s => s.ProteinTarget = value);
 
     partial void OnStrengthDaysPerWeekChanged(int value) => SaveIfValid(value, nameof(StrengthDaysPerWeek), s => s.StrengthDaysPerWeek = value);
+
+    partial void OnWeekStartDayChanged(DayOfWeek value) => SaveIfValid(value, nameof(WeekStartDay), s => s.WeekStartDay = value);
+
+    partial void OnProgramStartChanged(DateTime? value) =>
+        SaveIfValid(value, nameof(ProgramStart), s => s.ProgramStart = value is { } date ? DateOnly.FromDateTime(date) : null);
+
+    partial void OnProgramWeeksChanged(string value) => SaveIfValid(value, nameof(ProgramWeeks), s => s.ProgramWeeks = value.Trim());
 
     partial void OnSafetyNotesChanged(string value) => SaveIfValid(value, nameof(SafetyNotes), s => s.SafetyNotes = value);
 
@@ -148,6 +178,50 @@ public sealed partial class SettingsViewModel : PageViewModelBase
             _logger.LogError(ex, "Backup to {Path} failed", path);
             _snackbar.Show("Could not save the backup. Try another folder.");
         }
+    }
+
+    [RelayCommand]
+    private async Task RestoreAsync()
+    {
+        var path = _filePicker.PickFile(
+            "Restore a backup",
+            "Backup (*.db)|*.db",
+            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+        if (path is null)
+        {
+            return;
+        }
+
+        var problem = await Task.Run(() => Database.CheckBackup(path));
+        if (problem is not null)
+        {
+            await _dialogs.ShowMessageAsync("Can't restore this file", problem);
+            return;
+        }
+
+        if (!await _dialogs.ConfirmAsync(
+                "Restore this backup?",
+                "Your current check-ins and other data are replaced by the backup's. A copy of them is kept as "
+                + "training.before-restore.db in the app's data folder. The app restarts when it's done.",
+                "Restore"))
+        {
+            return;
+        }
+
+        try
+        {
+            await Task.Run(() => _database.RestoreFrom(path));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Restore from {Path} failed", path);
+            _snackbar.Show("Could not restore the backup. Your data was not changed.");
+            return;
+        }
+
+        // Pages kept alive still show the old data: start the app again so everything reads the restored file.
+        System.Diagnostics.Process.Start(Environment.ProcessPath!);
+        System.Windows.Application.Current.Shutdown();
     }
 
     [RelayCommand]

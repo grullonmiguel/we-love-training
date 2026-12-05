@@ -60,7 +60,7 @@ public sealed partial class CoachViewModel : PageViewModelBase
 
     private async Task LoadAsync()
     {
-        var week = CheckInViewModel.CurrentWeekStart();
+        var week = Weeks.Current(_settings.Current.WeekStartDay);
         try
         {
             // Both database reads and the text are built off the UI thread, so the page draws at once.
@@ -68,7 +68,7 @@ public sealed partial class CoachViewModel : PageViewModelBase
             var (current, text) = await Task.Run(() =>
             {
                 var thisWeek = _store.Get(week);
-                return (thisWeek, CoachSummary.Build(week, thisWeek, _store.Get(week.AddDays(-7)), settings));
+                return (thisWeek, CoachSummary.Build(week, thisWeek, _store.Get(week.AddDays(-7)), settings, WeightTrend.Build(_store.List())));
             });
             Summary = text;
             Notice = current is null ? "Nothing is answered for this week yet. Fill in the Check-in first."

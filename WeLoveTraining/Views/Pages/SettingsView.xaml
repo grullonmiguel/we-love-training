@@ -86,6 +86,42 @@
                 </controls:FeatureCard>
             </UniformGrid>
 
+            <!-- Her check-in day and her training program: Home shows "Week 4 of 8 · CHOQUE" from the program. -->
+            <TextBlock Text="Check-in and program"
+                       Style="{StaticResource SubtitleTextStyle}"
+                       Margin="0,8,0,12" />
+
+            <UniformGrid Columns="3"
+                         Margin="0,0,-16,0">
+                <controls:FeatureCard Icon="CalendarWeekBeginOutline"
+                                      Title="Week starts on"
+                                      Text="Your check-in day. Changing it later starts a new check-in week.">
+                    <ComboBox Style="{StaticResource OutlinedComboBoxStyle}"
+                              ItemsSource="{Binding WeekStartOptions}"
+                              DisplayMemberPath="Value"
+                              SelectedValuePath="Key"
+                              SelectedValue="{Binding WeekStartDay}"
+                              AutomationProperties.Name="Week starts on" />
+                </controls:FeatureCard>
+
+                <controls:FeatureCard Icon="CalendarStartOutline"
+                                      Title="Program start"
+                                      Text="The first day of your training program.">
+                    <DatePicker Style="{StaticResource OutlinedDatePickerStyle}"
+                                SelectedDate="{Binding ProgramStart}"
+                                AutomationProperties.Name="Program start date" />
+                </controls:FeatureCard>
+
+                <controls:FeatureCard Icon="FormatListNumbered"
+                                      Title="Program weeks"
+                                      Text="Each week's type in order, separated by commas.">
+                    <TextBox Style="{StaticResource OutlinedTextBoxStyle}"
+                             Text="{Binding ProgramWeeks, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="Program week types, separated by commas"
+                             materialDesign:HintAssist.Hint="Carga, Carga, CHOQUE, Descarga" />
+                </controls:FeatureCard>
+            </UniformGrid>
+
             <!-- Safety notes: the AI coach is told to respect these. -->
             <controls:FeatureCard Icon="ShieldAlertOutline"
                                   Title="Safety notes"
@@ -147,17 +183,31 @@
                                   Title="Backup"
                                   Text="Saves a copy of your check-ins and other data. Keep it on a USB drive or cloud folder to restore or move to another computer."
                                   Margin="0,0,0,16">
-                <Button Style="{StaticResource SecondaryButtonStyle}"
-                        Command="{Binding BackUpCommand}"
-                        HorizontalAlignment="Left">
-                    <StackPanel Orientation="Horizontal">
-                        <materialDesign:PackIcon Kind="DatabaseExport"
-                                                 VerticalAlignment="Center"
-                                                 Margin="0,0,8,0" />
+                <StackPanel Orientation="Horizontal">
+                    <Button Style="{StaticResource SecondaryButtonStyle}"
+                            Command="{Binding BackUpCommand}"
+                            HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="DatabaseExport"
+                                                     VerticalAlignment="Center"
+                                                     Margin="0,0,8,0" />
 
-                        <TextBlock Text="Back up" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
+                            <TextBlock Text="Back up" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Style="{StaticResource SecondaryButtonStyle}"
+                            Command="{Binding RestoreCommand}"
+                            Margin="12,0,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="DatabaseImport"
+                                                     VerticalAlignment="Center"
+                                                     Margin="0,0,8,0" />
+
+                            <TextBlock Text="Restore" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
             </controls:FeatureCard>
         </StackPanel>
     </ScrollViewer>

@@ -14,7 +14,8 @@ public static class CoachSummary
 {
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
-    public static string Build(DateOnly weekStart, CheckIn? week, CheckIn? previousWeek, AppSettings settings)
+    /// <param name="weights">Every week's body weight with its 4-week average (<see cref="WeightTrend.Build(IEnumerable{CheckInSummary})"/>); weeks after <paramref name="weekStart"/> are ignored.</param>
+    public static string Build(DateOnly weekStart, CheckIn? week, CheckIn? previousWeek, AppSettings settings, IReadOnlyList<WeightPoint> weights)
     {
         var text = new StringBuilder();
         var status = week?.SubmittedAt is null ? "draft, not submitted yet" : "submitted";
@@ -33,6 +34,8 @@ public static class CoachSummary
         text.AppendLine();
         text.AppendLine("Safety notes");
         text.AppendLine(string.IsNullOrWhiteSpace(settings.SafetyNotes) ? "None." : settings.SafetyNotes.Trim());
+
+        AppendWeightTrend(text, weights.Where(w => w.Week <= weekStart).ToList());
 
         var unanswered = new List<string>();
         foreach (var group in CheckInQuestions.All.GroupBy(q => q.Group))
@@ -68,6 +71,33 @@ public static class CoachSummary
         return text.ToString().TrimEnd();
     }
 
+    // The trend, not just last week: one heavy or light week means little next to the 4-week average.
+    private static void AppendWeightTrend(StringBuilder text, IReadOnlyList<WeightPoint> weights)
+    {
+        if (weights.Count == 0)
+        {
+            return;
+        }
+
+        var latest = weights[^1];
+        text.AppendLine();
+        text.AppendLine("Weight trend (one weigh-in per week)");
+        text.AppendLine(Invariant, $"- Latest: {latest.Lbs:0.#} lbs (week of {latest.Week:MMM d})");
+
+        var average = $"- 4-week average: {latest.Average.ToString("0.#", Invariant)} lbs";
+        var monthAgo = weights.LastOrDefault(w => w.Week <= latest.Week.AddDays(-28));
+        text.AppendLine(monthAgo is null
+            ? average
+            : $"{average} (4 weeks earlier {monthAgo.Average.ToString("0.#", Invariant)} lbs, change {Change(latest.Average - monthAgo.Average)})");
+
+        if (weights.Count > 1)
+        {
+            text.AppendLine(Invariant, $"- Change since the first weigh-in ({weights[0].Week:MMM d}): {Change(latest.Lbs - weights[0].Lbs)} lbs");
+        }
+    }
+
+    private static string Change(double change) => change.ToString("+0.#;-0.#;0", Invariant);
+
     private static string Describe(CheckInQuestion question, string value, string? lastWeek) => question.Kind switch
     {
         AnswerKind.Scale => $"{value} of 5 (1 = {question.LowLabel}, 5 = {question.HighLabel})",
@@ -84,8 +114,7 @@ public static class CoachSummary
             return string.Empty;
         }
 
-        var change = (now - before).ToString("+0.#;-0.#;0", Invariant);
-        return $" (last week {WithUnit(lastWeek!, unit)}, change {change})";
+        return $" (last week {WithUnit(lastWeek!, unit)}, change {Change(now - before)})";
     }
 
     private static string WithUnit(string value, string? unit) => unit is null ? value : $"{value} {unit}";

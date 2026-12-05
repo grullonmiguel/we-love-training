@@ -104,6 +104,14 @@
         <Setter Property="materialDesign:TextFieldAssist.TextFieldCornerRadius" Value="8" />
     </Style>
 
+    <Style x:Key="OutlinedDatePickerStyle"
+           TargetType="{x:Type DatePicker}"
+           BasedOn="{StaticResource MaterialDesignOutlinedDatePicker}">
+        <Setter Property="Padding" Value="12,10" />
+        <Setter Property="BorderBrush" Value="{StaticResource AppDividerBrush}" />
+        <Setter Property="materialDesign:TextFieldAssist.TextFieldCornerRadius" Value="8" />
+    </Style>
+
     <Style x:Key="OutlinedPasswordBoxStyle"
            TargetType="{x:Type PasswordBox}"
            BasedOn="{StaticResource MaterialDesignOutlinedRevealPasswordBox}">

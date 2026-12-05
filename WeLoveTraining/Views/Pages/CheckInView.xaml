@@ -116,9 +116,18 @@
                                          VerticalAlignment="Center"
                                          Margin="0,0,8,0" />
 
-                <TextBlock Text="Answers are saved as you type, so you can stop and come back any time this week."
-                           Style="{StaticResource CaptionTextStyle}"
-                           VerticalAlignment="Center" />
+                <TextBlock VerticalAlignment="Center">
+                    <TextBlock.Style>
+                        <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource CaptionTextStyle}">
+                            <Setter Property="Text" Value="You're editing an earlier week. Changes are saved as you type." />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsCurrentWeek}" Value="True">
+                                    <Setter Property="Text" Value="Answers are saved as you type, so you can stop and come back any time this week." />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
             </StackPanel>
 
             <!-- One card per group of questions. -->

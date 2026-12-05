@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using WeLoveTraining.Helpers;
 using WeLoveTraining.Models;
 using WeLoveTraining.Services.Interfaces;
 
@@ -29,22 +30,24 @@ public sealed record PastCheckIn(DateOnly WeekStart, string WeekLabel, string We
 public sealed partial class CheckInViewModel : PageViewModelBase
 {
     private readonly ICheckInStore _store;
+    private readonly ISettingsService _settings;
     private readonly ISnackbarService _snackbar;
     private readonly ILogger<CheckInViewModel> _logger;
 
     // The current week when the form last loaded; a new week starting while the page stays alive reloads it.
     private DateOnly _currentWeekAtLoad;
 
-    public CheckInViewModel(ICheckInStore store, ISnackbarService snackbar, ILogger<CheckInViewModel> logger)
+    public CheckInViewModel(ICheckInStore store, ISettingsService settings, ISnackbarService snackbar, ILogger<CheckInViewModel> logger)
     {
         _store = store;
+        _settings = settings;
         _snackbar = snackbar;
         _logger = logger;
     }
 
     public override string Title => "Check-in";
 
-    /// <summary>The Monday that starts this check-in's week.</summary>
+    /// <summary>The day that starts this check-in's week.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(WeekLabel), nameof(IsCurrentWeek))]
     private DateOnly weekStart;
@@ -180,10 +183,5 @@ public sealed partial class CheckInViewModel : PageViewModelBase
         }
     }
 
-    // shortcut: weeks start on Monday; make the start day a setting if her check-in day turns out to be different.
-    internal static DateOnly CurrentWeekStart()
-    {
-        var today = DateOnly.FromDateTime(DateTime.Today);
-        return today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
-    }
+    private DateOnly CurrentWeekStart() => Weeks.Current(_settings.Current.WeekStartDay);
 }

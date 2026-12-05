@@ -80,6 +80,57 @@ public sealed class Database : IDatabase
         _logger.LogInformation("Database backed up to {Path}", path);
     }
 
+    public void RestoreFrom(string path)
+    {
+        BackUpTo(Path.Combine(AppDefaults.DataFolder, "training.before-restore.db"));
+        using var backup = OpenReadOnly(path);
+        using var connection = Open();
+        // SQLite's backup API copies every page, schema version included, in one step while other connections wait.
+        backup.BackupDatabase(connection);
+        _logger.LogInformation("Database restored from {Path}", path);
+    }
+
+    /// <summary>Null if <paramref name="path"/> is a backup this app can restore; otherwise why not, in words for her.</summary>
+    public static string? CheckBackup(string path)
+    {
+        try
+        {
+            using var connection = OpenReadOnly(path);
+            var version = connection.ExecuteScalar<int>("PRAGMA user_version;");
+            if (version > Migrations.Length)
+            {
+                return "This backup is from a newer version of the app. Update the app, then restore it.";
+            }
+
+            var hasCheckIns = connection.ExecuteScalar<long>("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'check_ins';") > 0;
+            if (version == 0 || !hasCheckIns)
+            {
+                return "This file isn't a We Love Training backup.";
+            }
+
+            return connection.ExecuteScalar<string>("PRAGMA integrity_check;") == "ok"
+                ? null
+                : "This backup is damaged and can't be restored.";
+        }
+        catch (SqliteException)
+        {
+            return "This file isn't a We Love Training backup.";
+        }
+    }
+
+    // No pooling, so the backup file isn't left open (and locked) after the check.
+    private static SqliteConnection OpenReadOnly(string path)
+    {
+        var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = path,
+            Mode = SqliteOpenMode.ReadOnly,
+            Pooling = false,
+        }.ToString());
+        connection.Open();
+        return connection;
+    }
+
     private void Migrate(SqliteConnection connection)
     {
         var version = connection.ExecuteScalar<int>("PRAGMA user_version;");

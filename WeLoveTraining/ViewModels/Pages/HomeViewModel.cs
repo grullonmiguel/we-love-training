@@ -15,8 +15,8 @@ using WeLoveTraining.Services.Interfaces;
 namespace WeLoveTraining.ViewModels.Pages;
 
 /// <summary>
-/// Her week at a glance and her progress: this week's check-in, body weight and energy, then the weight trend chart and
-/// the grid of 1 to 5 answers over the last 8 weeks.
+/// Her week at a glance and her progress: this week's check-in, body weight and energy, then the weight trend chart, the
+/// waist and hips charts and the grid of 1 to 5 answers over the last 8 weeks.
 /// Training and Nutrition tiles wait for Hevy and Cronometer. Fresh on every visit, so the numbers include the latest
 /// check-in; the page shows at once and the numbers fill in from the background.
 /// </summary>
@@ -27,6 +27,7 @@ public sealed partial class HomeViewModel : PageViewModelBase
     private readonly ICheckInStore _store;
     private readonly INavigationService _navigation;
     private readonly IThemeService _theme;
+    private readonly ISettingsService _settings;
     private readonly ISnackbarService _snackbar;
     private readonly ILogger<HomeViewModel> _logger;
 
@@ -34,12 +35,14 @@ public sealed partial class HomeViewModel : PageViewModelBase
         ICheckInStore store,
         INavigationService navigation,
         IThemeService theme,
+        ISettingsService settings,
         ISnackbarService snackbar,
         ILogger<HomeViewModel> logger)
     {
         _store = store;
         _navigation = navigation;
         _theme = theme;
+        _settings = settings;
         _snackbar = snackbar;
         _logger = logger;
     }
@@ -49,7 +52,10 @@ public sealed partial class HomeViewModel : PageViewModelBase
     // Fresh on every visit so the week's numbers include the latest check-in, sync and import.
     public override bool KeepAlive => false;
 
-    public string WeekLabel => $"Week of {CheckInViewModel.CurrentWeekStart():dddd, MMMM d}";
+    public string WeekLabel => $"Week of {Weeks.Current(_settings.Current.WeekStartDay):dddd, MMMM d}";
+
+    /// <summary>"Week 4 of 8 · CHOQUE", or null when no program is set in Settings.</summary>
+    public string? ProgramStatus => Weeks.ProgramStatus(_settings.Current.ProgramStart, _settings.Current.ProgramWeeks, DateOnly.FromDateTime(DateTime.Today));
 
     [ObservableProperty]
     private string checkInStatus = string.Empty;
@@ -71,6 +77,24 @@ public sealed partial class HomeViewModel : PageViewModelBase
 
     /// <summary>A line needs two weeks with a weight.</summary>
     public bool HasWeightTrend => WeightSeries.Length > 0;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasWaist))]
+    private ISeries[] waistSeries = [];
+
+    public bool HasWaist => WaistSeries.Length > 0;
+
+    [ObservableProperty]
+    private string? waistSummary;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasHips))]
+    private ISeries[] hipsSeries = [];
+
+    public bool HasHips => HipsSeries.Length > 0;
+
+    [ObservableProperty]
+    private string? hipsSummary;
 
     [ObservableProperty]
     private string energy = "No answer yet";
@@ -97,6 +121,14 @@ public sealed partial class HomeViewModel : PageViewModelBase
 
     public Axis[] WeightYAxes { get; } = [new Axis { Labeler = lbs => $"{lbs:0} lbs" }];
 
+    public Axis[] WaistXAxes { get; } = [new DateTimeAxis(TimeSpan.FromDays(7), date => date.ToString("MMM d", CultureInfo.CurrentCulture))];
+
+    public Axis[] WaistYAxes { get; } = [new Axis { Labeler = inches => $"{inches:0.#} in" }];
+
+    public Axis[] HipsXAxes { get; } = [new DateTimeAxis(TimeSpan.FromDays(7), date => date.ToString("MMM d", CultureInfo.CurrentCulture))];
+
+    public Axis[] HipsYAxes { get; } = [new Axis { Labeler = inches => $"{inches:0.#} in" }];
+
     // The energy line shows only the shape: no axes, labels or tooltips.
     public Axis[] EnergyXAxes { get; } = [new Axis { IsVisible = false }];
 
@@ -110,12 +142,14 @@ public sealed partial class HomeViewModel : PageViewModelBase
 
     private async Task LoadAsync()
     {
-        var week = CheckInViewModel.CurrentWeekStart();
+        var week = Weeks.Current(_settings.Current.WeekStartDay);
         try
         {
-            var (thisWeek, weights, scales) = await Task.Run(() =>
+            var (thisWeek, weights, waist, hips, scales) = await Task.Run(() =>
                 (_store.Get(week),
                  WeightTrend.Build(_store.List()),
+                 WeightTrend.Build(_store.AnswerHistory("waist")),
+                 WeightTrend.Build(_store.AnswerHistory("hips")),
                  CheckInQuestions.All
                      .Where(q => q.Kind == AnswerKind.Scale)
                      .ToDictionary(q => q.Key, q => _store.AnswerHistory(q.Key))));
@@ -133,6 +167,8 @@ public sealed partial class HomeViewModel : PageViewModelBase
             }
 
             ShowWeightTrend(weights);
+            (WaistSummary, WaistSeries) = (WeightTrend.Summary(waist, "in"), Measurement(waist, "Waist"));
+            (HipsSummary, HipsSeries) = (WeightTrend.Summary(hips, "in"), Measurement(hips, "Hips"));
 
             if (energy.Count > 0)
             {
@@ -181,6 +217,31 @@ public sealed partial class HomeViewModel : PageViewModelBase
                 Stroke = new SolidColorPaint(color.WithAlpha(140), 2) { PathEffect = new DashEffect([6, 4]) },
                 Fill = null,
                 GeometrySize = 0,
+                LineSmoothness = 0,
+            },
+        ];
+    }
+
+    // One line per measurement, without the average line, so the small charts stay easy to read.
+    private ISeries[] Measurement(IReadOnlyList<WeightPoint> points, string name)
+    {
+        if (points.Count < 2)
+        {
+            return [];
+        }
+
+        var color = ThemeColor();
+        return
+        [
+            new LineSeries<ObservablePoint>
+            {
+                Name = name,
+                Values = points.Select(p => At(p.Week, p.Lbs)).ToList(),
+                Stroke = new SolidColorPaint(color, 3),
+                Fill = null,
+                GeometrySize = 7,
+                GeometryStroke = new SolidColorPaint(color, 3),
+                GeometryFill = new SolidColorPaint(SKColors.White),
                 LineSmoothness = 0,
             },
         ];
