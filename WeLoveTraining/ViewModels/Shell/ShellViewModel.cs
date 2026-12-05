@@ -22,7 +22,6 @@ namespace WeLoveTraining.ViewModels.Shell
             NavigationItems =
             [
                 new NavigationItem("Home", PackIconKind.HomeOutline, typeof(HomeViewModel)),
-                new NavigationItem("Playground", PackIconKind.FlaskOutline, typeof(PlaygroundViewModel)),
             ];
 
             _navigation.CurrentPageChanged += OnCurrentPageChanged;

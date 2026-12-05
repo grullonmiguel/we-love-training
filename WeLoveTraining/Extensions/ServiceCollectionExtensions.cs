@@ -28,7 +28,6 @@ namespace WeLoveTraining.Extensions
             // Pages are transient: NavigationService decides which instances to keep alive.
             // Register new pages here and map them to a view in Views/ViewTemplates.xaml.
             services.AddTransient<HomeViewModel>();
-            services.AddTransient<PlaygroundViewModel>();
             services.AddTransient<SettingsViewModel>();
             services.AddTransient<AboutViewModel>();
 

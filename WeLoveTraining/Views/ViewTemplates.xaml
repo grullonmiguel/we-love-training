@@ -15,9 +15,6 @@
     <DataTemplate DataType="{x:Type pages:HomeViewModel}">
         <pageViews:HomeView />
     </DataTemplate>
-    <DataTemplate DataType="{x:Type pages:PlaygroundViewModel}">
-        <pageViews:PlaygroundView />
-    </DataTemplate>
     <DataTemplate DataType="{x:Type pages:SettingsViewModel}">
         <pageViews:SettingsView />
     </DataTemplate>
