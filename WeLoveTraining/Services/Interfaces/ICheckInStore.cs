@@ -15,6 +15,9 @@ public interface ICheckInStore
     /// <summary>Every saved check-in, newest week first.</summary>
     IReadOnlyList<CheckInSummary> List();
 
+    /// <summary>One question's answer in every week that has it, oldest week first (values as stored).</summary>
+    IReadOnlyList<(DateOnly WeekStart, string Value)> AnswerHistory(string questionKey);
+
     /// <summary>Saves one answer right away (a draft until <see cref="Submit"/>). An empty value clears the answer.</summary>
     void SaveAnswer(DateOnly weekStart, string questionKey, string? value);
 

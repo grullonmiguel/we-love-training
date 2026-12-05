@@ -49,15 +49,22 @@ public static class WeightTrend
             return text;
         }
 
-        var change = Math.Round(latest.Lbs - first.Lbs, 1);
+        return $"{text} · {ChangeSince(first, latest)}";
+    }
+
+    /// <summary>"down 0.9 lbs since Nov 16", "up 1.2 lbs since ..." or "no change since ...".</summary>
+    public static string ChangeSince(WeightPoint from, WeightPoint to)
+    {
+        var change = Math.Round(to.Lbs - from.Lbs, 1);
         var direction = change switch
         {
             < 0 => $"down {Lbs(-change)}",
             > 0 => $"up {Lbs(change)}",
             _ => "no change",
         };
-        return $"{text} · {direction} since {first.Week.ToString("MMM d", CultureInfo.CurrentCulture)}";
+        return $"{direction} since {from.Week.ToString("MMM d", CultureInfo.CurrentCulture)}";
     }
 
-    private static string Lbs(double value) => $"{value.ToString("0.#", CultureInfo.CurrentCulture)} lbs";
+    /// <summary>A weight for display: "146.1 lbs".</summary>
+    public static string Lbs(double value) => $"{value.ToString("0.#", CultureInfo.CurrentCulture)} lbs";
 }

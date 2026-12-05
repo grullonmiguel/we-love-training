@@ -3,7 +3,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:controls="clr-namespace:WeLoveTraining.Controls"
-             xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF"
              xmlns:models="clr-namespace:WeLoveTraining.Models"
              xmlns:pages="clr-namespace:WeLoveTraining.ViewModels.Pages">
     <UserControl.Resources>
@@ -203,30 +202,6 @@
                     Command="{Binding SubmitCommand}"
                     HorizontalAlignment="Left"
                     Margin="0,8,0,24" />
-
-            <!-- Body weight by week with its 4-week average, so one heavy or light week doesn't read as a trend. -->
-            <TextBlock Text="Weight trend"
-                       Style="{StaticResource SubtitleTextStyle}"
-                       Margin="0,8,0,12" />
-
-            <Border Style="{StaticResource ContentCardStyle}"
-                    Padding="20,16">
-                <StackPanel>
-                    <!-- The summary line is also how a screen reader gets the chart. -->
-                    <TextBlock Text="{Binding WeightSummary, TargetNullValue='No weight entered yet. The chart starts once two weeks have a body weight.'}"
-                               Style="{StaticResource BodyTextStyle}"
-                               TextWrapping="Wrap" />
-
-                    <lvc:CartesianChart Series="{Binding WeightSeries}"
-                                        XAxes="{Binding WeightXAxes}"
-                                        YAxes="{Binding WeightYAxes}"
-                                        LegendPosition="Top"
-                                        Height="280"
-                                        Margin="0,12,0,0"
-                                        AutomationProperties.Name="{Binding WeightSummary}"
-                                        Visibility="{Binding HasWeightTrend, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                </StackPanel>
-            </Border>
 
             <!-- Earlier weeks, newest first. Open shows that week in the form above, where it can be edited. -->
             <TextBlock Text="Past check-ins"

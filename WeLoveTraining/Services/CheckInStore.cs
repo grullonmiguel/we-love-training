@@ -43,6 +43,23 @@ public sealed class CheckInStore(IDatabase database) : ICheckInStore
             .ToList();
     }
 
+    public IReadOnlyList<(DateOnly WeekStart, string Value)> AnswerHistory(string questionKey)
+    {
+        using var connection = database.Open();
+        return connection
+            .Query<(string Week, string Value)>(
+                """
+                SELECT c.week_start, a.value
+                FROM check_ins c
+                JOIN check_in_answers a ON a.check_in_id = c.id
+                WHERE a.question_key = @key AND a.value IS NOT NULL
+                ORDER BY c.week_start;
+                """,
+                new { key = questionKey })
+            .Select(r => (DateOnly.ParseExact(r.Week, "yyyy-MM-dd", CultureInfo.InvariantCulture), r.Value))
+            .ToList();
+    }
+
     public void SaveAnswer(DateOnly weekStart, string questionKey, string? value)
     {
         using var connection = database.Open();
