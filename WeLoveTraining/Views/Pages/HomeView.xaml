@@ -35,12 +35,12 @@
                     </controls:PageHeader.Actions>
                 </controls:PageHeader>
 
-                <!-- This week, from the check-in. Energy over 8 weeks is a row of the "How you felt" grid below. -->
+                <!-- This week, from the check-in. -->
                 <TextBlock Text="This week"
                            Style="{StaticResource SubtitleTextStyle}"
                            Margin="0,8,0,12" />
 
-                <UniformGrid Columns="3"
+                <UniformGrid Columns="2"
                              Margin="0,0,-16,0">
                     <controls:FeatureCard Icon="ClipboardCheckOutline"
                                           Title="Check-in"
@@ -63,12 +63,6 @@
                                           Title="Weight"
                                           Text="{Binding WeightChange}">
                         <TextBlock Text="{Binding Weight}" Style="{StaticResource HeadlineTextStyle}" />
-                    </controls:FeatureCard>
-
-                    <controls:FeatureCard Icon="LightningBoltOutline"
-                                          Title="Energy"
-                                          Text="{Binding EnergyNote}">
-                        <TextBlock Text="{Binding Energy}" Style="{StaticResource HeadlineTextStyle}" />
                     </controls:FeatureCard>
                 </UniformGrid>
 
@@ -96,7 +90,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Waist and hips (optional in the check-in) and body fat (measured now and then), side by side. A chart starts
+                <!-- Waist and hips (from the check-in) and body fat (measured now and then), side by side. A chart starts
                      once there are two measurements. -->
                 <TextBlock Text="Measurements"
                            Style="{StaticResource SubtitleTextStyle}"
@@ -153,114 +147,6 @@
                         </StackPanel>
                     </controls:FeatureCard>
                 </UniformGrid>
-
-                <!-- The 1 to 5 answers: weeks across, questions down. The tint shows the number only (darker is higher), since
-                     for some questions 5 is good and for others (stress, hunger, soreness) 5 is the most. -->
-                <TextBlock Text="How you felt"
-                           Style="{StaticResource SubtitleTextStyle}"
-                           Margin="0,8,0,12" />
-
-                <Border Style="{StaticResource ContentCardStyle}"
-                        Padding="20,16">
-                    <StackPanel>
-                        <TextBlock TextWrapping="Wrap">
-                            <TextBlock.Style>
-                                <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource BodyTextStyle}">
-                                    <Setter Property="Text" Value="No 1 to 5 answers yet. They show here once a check-in has them." />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding HasScores}" Value="True">
-                                            <Setter Property="Text" Value="Darker squares are higher numbers, not better or worse: what 5 means is under each question." />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-
-                        <!-- Week headings, lined up with the squares below (same label width, same equal columns). -->
-                        <DockPanel Margin="0,12,0,4"
-                                   Visibility="{Binding HasScores, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <Border Width="240" DockPanel.Dock="Left" />
-
-                            <ItemsControl ItemsSource="{Binding ScoreWeeks}"
-                                          Focusable="False">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <UniformGrid Rows="1" />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding}"
-                                                   Style="{StaticResource CaptionTextStyle}"
-                                                   HorizontalAlignment="Center" />
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </DockPanel>
-
-                        <ItemsControl ItemsSource="{Binding ScoreRows}"
-                                      Focusable="False">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <DockPanel Margin="0,2">
-                                        <StackPanel Width="240"
-                                                    DockPanel.Dock="Left"
-                                                    VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Question}"
-                                                       Style="{StaticResource BodyTextStyle}"
-                                                       FontWeight="Medium" />
-
-                                            <TextBlock Text="{Binding Scale}" Style="{StaticResource CaptionTextStyle}" />
-                                        </StackPanel>
-
-                                        <ItemsControl ItemsSource="{Binding Cells}"
-                                                      Focusable="False">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <UniformGrid Rows="1" />
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <Grid Height="36"
-                                                          Margin="2"
-                                                          ToolTip="{Binding Description}"
-                                                          AutomationProperties.Name="{Binding Description}">
-                                                        <Border CornerRadius="6"
-                                                                Background="{StaticResource AppDividerBrush}"
-                                                                Opacity="0.4" />
-
-                                                        <Border CornerRadius="6"
-                                                                Background="{DynamicResource MaterialDesign.Brush.Primary}"
-                                                                Opacity="{Binding Shade}" />
-
-                                                        <TextBlock Text="{Binding Text}"
-                                                                   HorizontalAlignment="Center"
-                                                                   VerticalAlignment="Center"
-                                                                   FontWeight="Medium">
-                                                            <TextBlock.Style>
-                                                                <Style TargetType="{x:Type TextBlock}">
-                                                                    <Setter Property="Foreground" Value="{StaticResource AppForegroundBrush}" />
-                                                                    <Style.Triggers>
-                                                                        <DataTrigger Binding="{Binding IsDark}" Value="True">
-                                                                            <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary.Foreground}" />
-                                                                        </DataTrigger>
-                                                                    </Style.Triggers>
-                                                                </Style>
-                                                            </TextBlock.Style>
-                                                        </TextBlock>
-                                                    </Grid>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </DockPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </Border>
 
                 <!-- Training: this week's sessions from Hevy. Nutrition: a placeholder until the Cronometer import reads rows. -->
                 <TextBlock Text="Training and food"

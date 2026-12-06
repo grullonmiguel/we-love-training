@@ -17,8 +17,8 @@ using WeLoveTraining.ViewModels.Dialogs;
 namespace WeLoveTraining.ViewModels.Pages;
 
 /// <summary>
-/// Her week at a glance and her progress: this week's check-in, body weight and energy score, then the weight trend chart, the
-/// waist, hips and body fat charts and the grid of 1 to 5 answers over the last 8 weeks. Body fat is measured now and then, not
+/// Her week at a glance and her progress: this week's check-in and body weight, then the weight trend chart and the
+/// waist, hips and body fat charts. Body fat is measured now and then, not
 /// weekly, so it is added here (and listed in a flyout, where a mistake can be deleted) rather than in the check-in.
 /// The Training tile counts this week's sessions; the Nutrition tile waits for Cronometer. Fresh on every visit, so the numbers include the latest
 /// check-in; the page shows at once and the numbers fill in from the background.
@@ -137,23 +137,6 @@ public sealed partial class HomeViewModel : PageViewModelBase
 
     public FlyoutViewModel BodyFatFlyout { get; } = new() { Title = "Body fat", Subtitle = "Every measurement, newest first" };
 
-    [ObservableProperty]
-    private string energy = "No answer yet";
-
-    [ObservableProperty]
-    private string energyNote = "Rate your energy in the check-in.";
-
-    /// <summary>The grid's column headings, oldest week first ("Oct 5").</summary>
-    [ObservableProperty]
-    private IReadOnlyList<string> scoreWeeks = [];
-
-    /// <summary>A row per 1 to 5 question, a square per week.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasScores))]
-    private IReadOnlyList<ScoreRow> scoreRows = [];
-
-    public bool HasScores => ScoreWeeks.Count > 0;
-
     // Each chart axis needs its own Axis object; LiveCharts can't share one between charts or between X and Y.
     public Axis[] WeightXAxes { get; } = [new DateTimeAxis(TimeSpan.FromDays(7), date => date.ToString("MMM d", CultureInfo.CurrentCulture))];
 
@@ -249,21 +232,14 @@ public sealed partial class HomeViewModel : PageViewModelBase
         try
         {
             var firstDay = _settings.Current.WeekStartDay;
-            var (thisWeek, weights, waist, hips, scales, workouts, lastSync, periods) = await Task.Run(() =>
+            var (thisWeek, weights, waist, hips, workouts, lastSync, periods) = await Task.Run(() =>
                 (_store.Get(week),
                  WeightTrend.Build(_store.List()),
                  WeightTrend.Build(_store.AnswerHistory("waist")),
                  WeightTrend.Build(_store.AnswerHistory("hips")),
-                 CheckInQuestions.All
-                     .Where(q => q.Kind == AnswerKind.Scale)
-                     .ToDictionary(q => q.Key, q => _store.AnswerHistory(q.Key)),
                  _training.Workouts(week, week.AddDays(6)),
                  _hevy.LastSync(),
                  _routines.Periods()));
-            var energy = HomeSummary.RecentScores(scales["energy"], TrendWeeks);
-            var (scoreWeeks, scoreRows) = ScoreGrid.Build(scales, TrendWeeks);
-            ScoreWeeks = scoreWeeks.Select(w => w.ToString("MMM d", CultureInfo.CurrentCulture)).ToList();
-            ScoreRows = scoreRows;
 
             CheckInStatus = HomeSummary.CheckInStatus(thisWeek);
             var today = DateOnly.FromDateTime(DateTime.Today);
@@ -285,12 +261,6 @@ public sealed partial class HomeViewModel : PageViewModelBase
             ShowWeightTrend(weights);
             (WaistSummary, WaistSeries) = (WeightTrend.Summary(waist, "in"), Measurement(waist, "Waist"));
             (HipsSummary, HipsSeries) = (WeightTrend.Summary(hips, "in"), Measurement(hips, "Hips"));
-
-            if (energy.Count > 0)
-            {
-                Energy = $"{energy[^1].Score} of 5";
-                EnergyNote = $"Week of {energy[^1].Week:MMM d}" + (energy.Count > 1 ? $", average {energy.Average(e => e.Score):0.#} over {energy.Count} weeks" : string.Empty);
-            }
         }
         catch (Exception ex)
         {

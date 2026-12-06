@@ -7,7 +7,7 @@ namespace WeLoveTraining.Helpers;
 /// <summary>The words on the Home page's tiles, from the saved check-ins.</summary>
 public static class HomeSummary
 {
-    /// <summary>"Not started yet", "12 of 21 answered" or "Submitted Dec 1".</summary>
+    /// <summary>"Not started yet", "4 of 7 answered" or "Submitted Dec 1".</summary>
     public static string CheckInStatus(CheckIn? thisWeek)
     {
         if (thisWeek?.SubmittedAt is { } at)
@@ -27,14 +27,4 @@ public static class HomeSummary
         _ when sessions >= target => "Strength-day target reached this week.",
         _ => $"{target - sessions} more to reach your target of {target} this week.",
     };
-
-    /// <summary>The latest weeks' 1 to 5 answers, oldest first; stored values that are not 1 to 5 are left out.</summary>
-    public static IReadOnlyList<(DateOnly Week, int Score)> RecentScores(IEnumerable<(DateOnly WeekStart, string Value)> history, int weeks) =>
-        history
-            .Select(h => (h.WeekStart, Ok: int.TryParse(h.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var score), score))
-            .Where(h => h.Ok && h.score is >= 1 and <= 5)
-            .OrderBy(h => h.WeekStart)
-            .TakeLast(weeks)
-            .Select(h => (h.WeekStart, h.score))
-            .ToList();
 }

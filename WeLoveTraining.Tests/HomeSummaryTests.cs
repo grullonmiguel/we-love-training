@@ -13,7 +13,7 @@ public class HomeSummaryTests
     public void CheckInStatus_counts_only_answers_with_a_value()
     {
         // An empty answer row (a cleared field) is not an answer.
-        var draft = new CheckIn(Monday, null, new Dictionary<string, string?> { ["energy"] = null, ["body_weight"] = "146", ["win"] = "Squats" });
+        var draft = new CheckIn(Monday, null, new Dictionary<string, string?> { ["waist"] = null, ["body_weight"] = "146", ["pain"] = "Left knee" });
 
         Assert.Equal($"2 of {CheckInQuestions.All.Count} answered", HomeSummary.CheckInStatus(draft));
         Assert.Equal("Not started yet", HomeSummary.CheckInStatus(null));
@@ -26,20 +26,6 @@ public class HomeSummaryTests
         var submitted = new CheckIn(Monday, new DateTime(2026, 12, 6, 9, 30, 0), new Dictionary<string, string?>());
 
         Assert.Equal("Submitted Dec 6", HomeSummary.CheckInStatus(submitted));
-    }
-
-    [Fact]
-    public void RecentScores_keeps_the_latest_weeks_oldest_first_and_drops_bad_values()
-    {
-        var history = new[]
-        {
-            (new DateOnly(2026, 11, 23), "4"), (new DateOnly(2026, 11, 2), "2"), (new DateOnly(2026, 11, 9), "9"),
-            (new DateOnly(2026, 11, 16), "3"), (new DateOnly(2026, 10, 26), "5"),
-        };
-
-        var scores = HomeSummary.RecentScores(history, 3);
-
-        Assert.Equal([2, 3, 4], scores.Select(s => s.Score));
     }
 
     [Fact]
