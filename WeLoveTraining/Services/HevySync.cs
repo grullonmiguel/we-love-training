@@ -1,8 +1,9 @@
+using WeLoveTraining.Helpers;
 using WeLoveTraining.Services.Interfaces;
 
 namespace WeLoveTraining.Services;
 
-public sealed class HevySync(IHevyClient hevy, IHevyStore store, IImportService imports) : IHevySync
+public sealed class HevySync(IHevyClient hevy, IHevyStore store, IRoutineStore routines, IImportService imports) : IHevySync
 {
     // Changes are asked for from a little before the last sync started, so a gap between this PC's clock and Hevy's
     // loses nothing; re-saving a workout is harmless.
@@ -52,6 +53,14 @@ public sealed class HevySync(IHevyClient hevy, IHevyStore store, IImportService 
             {
                 await SyncTemplatesAsync(progress, cancellationToken);
             }
+        }
+
+        // Routines are copied into the period running today; a period that has ended keeps the routines it had.
+        if (RoutinePeriods.Current(routines.Periods(), DateOnly.FromDateTime(DateTime.Today)) is { } period)
+        {
+            var current = new List<HevyRoutine>();
+            await ReadAllAsync("routines", page => hevy.GetRoutinesAsync(page, cancellationToken), current.AddRange, progress);
+            routines.SaveRoutines(period.Id, current);
         }
 
         store.SetLastSync(startedAt);

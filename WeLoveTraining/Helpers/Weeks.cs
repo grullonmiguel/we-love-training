@@ -44,6 +44,7 @@ public static class Weeks
         return Enumerable.Range(0, count).Select(i => current.AddDays(-7 * (count - 1 - i))).ToList();
     }
 
-    private static string[] SplitTypes(string? weekTypes) =>
+    /// <summary>The week types in order, from her comma-separated list.</summary>
+    public static string[] SplitTypes(string? weekTypes) =>
         (weekTypes ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 }

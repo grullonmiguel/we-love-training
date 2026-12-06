@@ -26,7 +26,7 @@ public sealed class HevyTrainingLog(IDatabase database) : ITrainingLog
             WHERE w.start_time >= @start AND w.start_time < @end
             ORDER BY w.start_time, s.exercise_index, s.set_index;
             """,
-            new { start = Utc(from), end = Utc(to.AddDays(1)) });
+            new { start = UtcStartOf(from), end = UtcStartOf(to.AddDays(1)) });
 
         // Hevy stores kg; she most likely logs lbs, so round off the conversion's noise (45 lbs, not 44.99).
         return rows
@@ -45,7 +45,7 @@ public sealed class HevyTrainingLog(IDatabase database) : ITrainingLog
             ? "Other"
             : char.ToUpperInvariant(hevyName[0]) + hevyName[1..].Replace('_', ' ');
 
-    // Her local midnight as the UTC text start_time is stored in, so a late-evening workout lands on her day.
-    private static string Utc(DateOnly day) =>
+    /// <summary>Her local midnight as the UTC text start_time is stored in, so a late-evening workout lands on her day.</summary>
+    public static string UtcStartOf(DateOnly day) =>
         day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Local).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
 }

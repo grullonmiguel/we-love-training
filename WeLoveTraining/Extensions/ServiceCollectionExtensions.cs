@@ -31,6 +31,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IHevyClient, HevyClient>();
         services.AddSingleton<IHevyStore, HevyStore>();
         services.AddSingleton<IHevySync, HevySync>();
+        services.AddSingleton<IRoutineStore, RoutineStore>();
 
         // Training from Hevy sync; nutrition is sample data until the Cronometer parser exists (swap that line then).
         services.AddSingleton<ITrainingLog, HevyTrainingLog>();

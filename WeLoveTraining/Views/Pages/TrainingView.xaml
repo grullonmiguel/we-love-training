@@ -4,249 +4,382 @@
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:controls="clr-namespace:WeLoveTraining.Controls"
              xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF">
-    <ScrollViewer VerticalScrollBarVisibility="Auto"
-                  HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="{StaticResource PagePadding}">
-            <controls:PageHeader Title="{Binding Title}" Description="Strength, volume and consistency over the last 8 weeks.">
-                <controls:PageHeader.Actions>
-                    <Button Style="{StaticResource SecondaryButtonStyle}"
-                            Command="{Binding SyncCommand}"
-                            AutomationProperties.Name="Sync workouts from Hevy">
-                        <StackPanel Orientation="Horizontal">
-                            <materialDesign:PackIcon Kind="Sync"
-                                                     VerticalAlignment="Center"
-                                                     Margin="0,0,8,0" />
+    <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="{StaticResource PagePadding}">
+                <controls:PageHeader Title="{Binding Title}" Description="Strength, volume and consistency over the last 8 weeks.">
+                    <controls:PageHeader.Actions>
+                        <Button Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding SyncCommand}"
+                                AutomationProperties.Name="Sync workouts from Hevy">
+                            <StackPanel Orientation="Horizontal">
+                                <materialDesign:PackIcon Kind="Sync"
+                                                         VerticalAlignment="Center"
+                                                         Margin="0,0,8,0" />
 
-                            <TextBlock Text="Sync with Hevy" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                </controls:PageHeader.Actions>
-            </controls:PageHeader>
+                                <TextBlock Text="Sync with Hevy" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </controls:PageHeader.Actions>
+                </controls:PageHeader>
 
-            <!-- Last sync, progress while syncing, or why it stopped; read out as it changes. -->
-            <TextBlock Text="{Binding SyncStatus, NotifyOnTargetUpdated=True}"
-                       Style="{StaticResource CaptionTextStyle}"
-                       TextWrapping="Wrap"
-                       Margin="0,0,0,16"
-                       AutomationProperties.LiveSetting="Polite"
-                       TargetUpdated="OnLiveTextUpdated" />
+                <!-- Last sync, progress while syncing, or why it stopped; read out as it changes. -->
+                <TextBlock Text="{Binding SyncStatus, NotifyOnTargetUpdated=True}"
+                           Style="{StaticResource CaptionTextStyle}"
+                           TextWrapping="Wrap"
+                           Margin="0,0,0,16"
+                           AutomationProperties.LiveSetting="Polite"
+                           TargetUpdated="OnLiveTextUpdated" />
 
-            <!-- Until Hevy sync exists the workouts are made up; say so above everything else. -->
-            <controls:MessageBanner Severity="Warning"
-                                    Title="Sample data"
-                                    Message="These charts show made-up workouts so you can see the layout. Your own workouts from Hevy replace them once it is connected."
-                                    Visibility="{Binding IsSample, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                    Margin="0,0,0,16" />
+                <!-- The routines of a period (the current one first) as saved from Hevy, done counts beside each; earlier periods from the list. -->
+                <TextBlock Text="Routines"
+                           Style="{StaticResource SubtitleTextStyle}"
+                           Margin="0,8,0,12" />
 
-            <!-- Sessions per week against her strength-day target (Settings). -->
-            <TextBlock Text="Sessions per week"
-                       Style="{StaticResource SubtitleTextStyle}"
-                       Margin="0,8,0,12" />
+                <Border Style="{StaticResource ContentCardStyle}"
+                        Padding="20,16"
+                        Margin="0,0,0,16">
+                    <StackPanel>
+                        <DockPanel>
+                            <StackPanel Orientation="Horizontal"
+                                        DockPanel.Dock="Right"
+                                        VerticalAlignment="Top">
+                                <Button Style="{StaticResource TextButtonStyle}"
+                                        Content="Back to the current period"
+                                        Command="{Binding BackToCurrentPeriodCommand}"
+                                        Visibility="{Binding IsOtherPeriod, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
-            <Border Style="{StaticResource ContentCardStyle}"
-                    Padding="20,16">
-                <StackPanel>
-                    <!-- The summary line is also how a screen reader gets the chart. -->
-                    <TextBlock Text="{Binding SessionsSummary}"
-                               Style="{StaticResource BodyTextStyle}"
-                               TextWrapping="Wrap" />
+                                <Button Style="{StaticResource TextButtonStyle}"
+                                        Content="All periods"
+                                        Command="{Binding PeriodsFlyout.OpenCommand}"
+                                        Visibility="{Binding HasPeriod, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
-                    <lvc:CartesianChart Series="{Binding SessionsSeries}"
-                                        XAxes="{Binding SessionsXAxes}"
-                                        YAxes="{Binding SessionsYAxes}"
-                                        LegendPosition="Top"
-                                        Height="240"
-                                        Margin="0,12,0,0"
-                                        AutomationProperties.Name="{Binding SessionsSummary}" />
-                </StackPanel>
-            </Border>
+                                <Button Style="{StaticResource TextButtonStyle}"
+                                        Content="Change"
+                                        Command="{Binding EditPeriodCommand}"
+                                        AutomationProperties.Name="Change this routine period"
+                                        Visibility="{Binding HasPeriod, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
-            <!-- Top weight per week for the exercise she picks; the program's week types are shaded behind the line. -->
-            <TextBlock Text="Strength"
-                       Style="{StaticResource SubtitleTextStyle}"
-                       Margin="0,8,0,12" />
+                                <Button Style="{StaticResource SecondaryButtonStyle}"
+                                        Content="New period"
+                                        Command="{Binding NewPeriodCommand}"
+                                        AutomationProperties.Name="Start a new routine period"
+                                        Margin="0" />
+                            </StackPanel>
 
-            <Border Style="{StaticResource ContentCardStyle}"
-                    Padding="20,16">
-                <StackPanel>
-                    <DockPanel>
-                        <ComboBox Style="{StaticResource OutlinedComboBoxStyle}"
-                                  ItemsSource="{Binding Exercises}"
-                                  SelectedItem="{Binding SelectedExercise}"
-                                  Width="240"
-                                  AutomationProperties.Name="Exercise"
-                                  DockPanel.Dock="Right" />
-
-                        <TextBlock Text="{Binding StrengthSummary}"
-                                   Style="{StaticResource BodyTextStyle}"
-                                   TextWrapping="Wrap"
-                                   VerticalAlignment="Center"
-                                   Margin="0,0,16,0" />
-                    </DockPanel>
-
-                    <lvc:CartesianChart Series="{Binding StrengthSeries}"
-                                        Sections="{Binding ProgramSections}"
-                                        XAxes="{Binding StrengthXAxes}"
-                                        YAxes="{Binding StrengthYAxes}"
-                                        Height="260"
-                                        Margin="0,12,0,0"
-                                        AutomationProperties.Name="{Binding StrengthSummary}" />
-                </StackPanel>
-            </Border>
-
-            <!-- Each exercise's top weight in its first and latest week, and the gain between them. -->
-            <TextBlock Text="Gains"
-                       Style="{StaticResource SubtitleTextStyle}"
-                       Margin="0,8,0,12" />
-
-            <Border Style="{StaticResource ContentCardStyle}"
-                    Padding="20,8">
-                <ItemsControl ItemsSource="{Binding Gains}"
-                              Focusable="False">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Grid Margin="0,6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="120" />
-                                    <ColumnDefinition Width="32" />
-                                    <ColumnDefinition Width="120" />
-                                    <ColumnDefinition Width="80" />
-                                </Grid.ColumnDefinitions>
-
-                                <TextBlock Text="{Binding Exercise}"
-                                           Style="{StaticResource BodyTextStyle}"
-                                           FontWeight="SemiBold" />
-
-                                <TextBlock Grid.Column="1"
-                                           Text="{Binding FirstText}"
-                                           Style="{StaticResource BodyTextStyle}"
-                                           HorizontalAlignment="Right" />
-
-                                <materialDesign:PackIcon Grid.Column="2"
-                                                         Kind="ArrowRight"
-                                                         Foreground="{StaticResource AppSubtleForegroundBrush}"
-                                                         HorizontalAlignment="Center"
-                                                         VerticalAlignment="Center" />
-
-                                <TextBlock Grid.Column="3"
-                                           Text="{Binding LatestText}"
-                                           Style="{StaticResource BodyTextStyle}" />
-
-                                <TextBlock Grid.Column="4"
-                                           Text="{Binding PercentText}"
+                            <StackPanel Margin="0,0,16,0">
+                                <TextBlock Text="{Binding PeriodTitle}"
                                            Style="{StaticResource BodyTextStyle}"
                                            FontWeight="SemiBold"
-                                           Foreground="{DynamicResource MaterialDesign.Brush.Primary}"
-                                           HorizontalAlignment="Right" />
-                            </Grid>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </Border>
+                                           TextWrapping="Wrap"
+                                           Visibility="{Binding PeriodTitle, Converter={StaticResource NullToCollapsedConverter}}" />
 
-            <!-- Weight × reps per week, stacked by muscle group. -->
-            <TextBlock Text="Weekly volume"
-                       Style="{StaticResource SubtitleTextStyle}"
-                       Margin="0,8,0,12" />
+                                <TextBlock Text="{Binding PeriodStatus}"
+                                           Style="{StaticResource CaptionTextStyle}"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
 
-            <Border Style="{StaticResource ContentCardStyle}"
-                    Padding="20,16">
-                <StackPanel>
-                    <TextBlock Text="{Binding VolumeSummary}"
-                               Style="{StaticResource BodyTextStyle}"
-                               TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding RoutinesEmptyText}"
+                                   Style="{StaticResource BodyTextStyle}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,16,0,0"
+                                   Visibility="{Binding RoutinesEmptyText, Converter={StaticResource NullToCollapsedConverter}}" />
 
-                    <lvc:CartesianChart Series="{Binding VolumeSeries}"
-                                        XAxes="{Binding VolumeXAxes}"
-                                        YAxes="{Binding VolumeYAxes}"
-                                        LegendPosition="Top"
-                                        Height="260"
-                                        Margin="0,12,0,0"
-                                        AutomationProperties.Name="{Binding VolumeSummary}" />
-                </StackPanel>
-            </Border>
-
-            <!-- A row per week, a square per day; filled where she trained. -->
-            <TextBlock Text="Consistency"
-                       Style="{StaticResource SubtitleTextStyle}"
-                       Margin="0,8,0,12" />
-
-            <Border Style="{StaticResource ContentCardStyle}"
-                    Padding="20,16"
-                    Margin="0,0,0,24">
-                <StackPanel MaxWidth="520"
-                            HorizontalAlignment="Left">
-                    <DockPanel Margin="0,0,0,4">
-                        <Border Width="72" DockPanel.Dock="Left" />
-
-                        <ItemsControl ItemsSource="{Binding DayNames}"
+                        <ItemsControl ItemsSource="{Binding RoutineCards}"
                                       Focusable="False">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <UniformGrid Rows="1" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding}"
-                                               Style="{StaticResource CaptionTextStyle}"
-                                               HorizontalAlignment="Center" />
+                                    <StackPanel Margin="0,16,0,0">
+                                        <DockPanel>
+                                            <TextBlock Text="{Binding Done}"
+                                                       Style="{StaticResource CaptionTextStyle}"
+                                                       DockPanel.Dock="Right"
+                                                       VerticalAlignment="Center" />
+
+                                            <TextBlock Text="{Binding Title}"
+                                                       Style="{StaticResource BodyTextStyle}"
+                                                       FontWeight="SemiBold" />
+                                        </DockPanel>
+
+                                        <ItemsControl ItemsSource="{Binding Exercises}"
+                                                      Focusable="False"
+                                                      Margin="12,4,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Margin="0,4,0,0">
+                                                        <TextBlock Style="{StaticResource BodyTextStyle}" TextWrapping="Wrap">
+                                                            <Run Text="{Binding Title, Mode=OneWay}" />
+                                                            <Run Text="{Binding Sets, Mode=OneWay, StringFormat={} · {0}}" />
+                                                        </TextBlock>
+
+                                                        <TextBlock Text="{Binding Notes}"
+                                                                   Style="{StaticResource CaptionTextStyle}"
+                                                                   TextWrapping="Wrap"
+                                                                   Visibility="{Binding Notes, Converter={StaticResource NullToCollapsedConverter}}" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                    </DockPanel>
+                    </StackPanel>
+                </Border>
 
-                    <ItemsControl ItemsSource="{Binding Calendar}"
+                <!-- Until Hevy sync exists the workouts are made up; say so above everything else. -->
+                <controls:MessageBanner Severity="Warning"
+                                        Title="Sample data"
+                                        Message="These charts show made-up workouts so you can see the layout. Your own workouts from Hevy replace them once it is connected."
+                                        Visibility="{Binding IsSample, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                        Margin="0,0,0,16" />
+
+                <!-- Sessions per week against her strength-day target (Settings). -->
+                <TextBlock Text="Sessions per week"
+                           Style="{StaticResource SubtitleTextStyle}"
+                           Margin="0,8,0,12" />
+
+                <Border Style="{StaticResource ContentCardStyle}"
+                        Padding="20,16">
+                    <StackPanel>
+                        <!-- The summary line is also how a screen reader gets the chart. -->
+                        <TextBlock Text="{Binding SessionsSummary}"
+                                   Style="{StaticResource BodyTextStyle}"
+                                   TextWrapping="Wrap" />
+
+                        <lvc:CartesianChart Series="{Binding SessionsSeries}"
+                                            XAxes="{Binding SessionsXAxes}"
+                                            YAxes="{Binding SessionsYAxes}"
+                                            LegendPosition="Top"
+                                            Height="240"
+                                            Margin="0,12,0,0"
+                                            AutomationProperties.Name="{Binding SessionsSummary}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Top weight per week for the exercise she picks; the program's week types are shaded behind the line. -->
+                <TextBlock Text="Strength"
+                           Style="{StaticResource SubtitleTextStyle}"
+                           Margin="0,8,0,12" />
+
+                <Border Style="{StaticResource ContentCardStyle}"
+                        Padding="20,16">
+                    <StackPanel>
+                        <DockPanel>
+                            <ComboBox Style="{StaticResource OutlinedComboBoxStyle}"
+                                      ItemsSource="{Binding Exercises}"
+                                      SelectedItem="{Binding SelectedExercise}"
+                                      Width="240"
+                                      AutomationProperties.Name="Exercise"
+                                      DockPanel.Dock="Right" />
+
+                            <TextBlock Text="{Binding StrengthSummary}"
+                                       Style="{StaticResource BodyTextStyle}"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,16,0" />
+                        </DockPanel>
+
+                        <lvc:CartesianChart Series="{Binding StrengthSeries}"
+                                            Sections="{Binding ProgramSections}"
+                                            XAxes="{Binding StrengthXAxes}"
+                                            YAxes="{Binding StrengthYAxes}"
+                                            Height="260"
+                                            Margin="0,12,0,0"
+                                            AutomationProperties.Name="{Binding StrengthSummary}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Each exercise's top weight in its first and latest week, and the gain between them. -->
+                <TextBlock Text="Gains"
+                           Style="{StaticResource SubtitleTextStyle}"
+                           Margin="0,8,0,12" />
+
+                <Border Style="{StaticResource ContentCardStyle}"
+                        Padding="20,8">
+                    <ItemsControl ItemsSource="{Binding Gains}"
                                   Focusable="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <DockPanel>
-                                    <TextBlock Text="{Binding Label}"
-                                               Style="{StaticResource CaptionTextStyle}"
-                                               Width="72"
-                                               VerticalAlignment="Center"
-                                               DockPanel.Dock="Left" />
+                                <Grid Margin="0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="120" />
+                                        <ColumnDefinition Width="32" />
+                                        <ColumnDefinition Width="120" />
+                                        <ColumnDefinition Width="80" />
+                                    </Grid.ColumnDefinitions>
 
-                                    <ItemsControl ItemsSource="{Binding Days}"
-                                                  Focusable="False">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <UniformGrid Rows="1" />
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
+                                    <TextBlock Text="{Binding Exercise}"
+                                               Style="{StaticResource BodyTextStyle}"
+                                               FontWeight="SemiBold" />
 
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border Height="28"
-                                                        Margin="2"
-                                                        CornerRadius="6"
-                                                        ToolTip="{Binding Description}"
-                                                        AutomationProperties.Name="{Binding Description}">
-                                                    <Border.Style>
-                                                        <Style TargetType="{x:Type Border}">
-                                                            <Setter Property="Background" Value="{StaticResource AppDividerBrush}" />
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding Trained}" Value="True">
-                                                                    <Setter Property="Background" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding IsFuture}" Value="True">
-                                                                    <Setter Property="Opacity" Value="0.3" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </Border.Style>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </DockPanel>
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding FirstText}"
+                                               Style="{StaticResource BodyTextStyle}"
+                                               HorizontalAlignment="Right" />
+
+                                    <materialDesign:PackIcon Grid.Column="2"
+                                                             Kind="ArrowRight"
+                                                             Foreground="{StaticResource AppSubtleForegroundBrush}"
+                                                             HorizontalAlignment="Center"
+                                                             VerticalAlignment="Center" />
+
+                                    <TextBlock Grid.Column="3"
+                                               Text="{Binding LatestText}"
+                                               Style="{StaticResource BodyTextStyle}" />
+
+                                    <TextBlock Grid.Column="4"
+                                               Text="{Binding PercentText}"
+                                               Style="{StaticResource BodyTextStyle}"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource MaterialDesign.Brush.Primary}"
+                                               HorizontalAlignment="Right" />
+                                </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                </StackPanel>
-            </Border>
-        </StackPanel>
-    </ScrollViewer>
+                </Border>
+
+                <!-- Weight × reps per week, stacked by muscle group. -->
+                <TextBlock Text="Weekly volume"
+                           Style="{StaticResource SubtitleTextStyle}"
+                           Margin="0,8,0,12" />
+
+                <Border Style="{StaticResource ContentCardStyle}"
+                        Padding="20,16">
+                    <StackPanel>
+                        <TextBlock Text="{Binding VolumeSummary}"
+                                   Style="{StaticResource BodyTextStyle}"
+                                   TextWrapping="Wrap" />
+
+                        <lvc:CartesianChart Series="{Binding VolumeSeries}"
+                                            XAxes="{Binding VolumeXAxes}"
+                                            YAxes="{Binding VolumeYAxes}"
+                                            LegendPosition="Top"
+                                            Height="260"
+                                            Margin="0,12,0,0"
+                                            AutomationProperties.Name="{Binding VolumeSummary}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- A row per week, a square per day; filled where she trained. -->
+                <TextBlock Text="Consistency"
+                           Style="{StaticResource SubtitleTextStyle}"
+                           Margin="0,8,0,12" />
+
+                <Border Style="{StaticResource ContentCardStyle}"
+                        Padding="20,16"
+                        Margin="0,0,0,24">
+                    <StackPanel MaxWidth="520"
+                                HorizontalAlignment="Left">
+                        <DockPanel Margin="0,0,0,4">
+                            <Border Width="72" DockPanel.Dock="Left" />
+
+                            <ItemsControl ItemsSource="{Binding DayNames}"
+                                          Focusable="False">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Rows="1" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}"
+                                                   Style="{StaticResource CaptionTextStyle}"
+                                                   HorizontalAlignment="Center" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </DockPanel>
+
+                        <ItemsControl ItemsSource="{Binding Calendar}"
+                                      Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel>
+                                        <TextBlock Text="{Binding Label}"
+                                                   Style="{StaticResource CaptionTextStyle}"
+                                                   Width="72"
+                                                   VerticalAlignment="Center"
+                                                   DockPanel.Dock="Left" />
+
+                                        <ItemsControl ItemsSource="{Binding Days}"
+                                                      Focusable="False">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <UniformGrid Rows="1" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Height="28"
+                                                            Margin="2"
+                                                            CornerRadius="6"
+                                                            ToolTip="{Binding Description}"
+                                                            AutomationProperties.Name="{Binding Description}">
+                                                        <Border.Style>
+                                                            <Style TargetType="{x:Type Border}">
+                                                                <Setter Property="Background" Value="{StaticResource AppDividerBrush}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Trained}" Value="True">
+                                                                        <Setter Property="Background" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding IsFuture}" Value="True">
+                                                                        <Setter Property="Opacity" Value="0.3" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Every routine period, newest first, over the page; choosing one shows its routines. -->
+        <controls:FlyoutPanel Title="{Binding PeriodsFlyout.Title}"
+                              Subtitle="{Binding PeriodsFlyout.Subtitle}"
+                              IsOpen="{Binding PeriodsFlyout.IsOpen}"
+                              IsExpanded="{Binding PeriodsFlyout.IsExpanded}"
+                              PreferredWidth="320">
+            <!-- On the primary color: text inherits the flyout's foreground, so no shared text styles (they set a dark one). -->
+            <ItemsControl ItemsSource="{Binding PeriodItems}"
+                          Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Style="{StaticResource MaterialDesignFlatButton}"
+                                Foreground="{DynamicResource MaterialDesign.Brush.Primary.Foreground}"
+                                Command="{Binding DataContext.OpenPeriodCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                CommandParameter="{Binding}"
+                                HorizontalContentAlignment="Left"
+                                Height="Auto"
+                                Padding="8"
+                                AutomationProperties.Name="{Binding Name, StringFormat=Show the routines of {0}}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+
+                                <TextBlock Text="{Binding Dates}" FontSize="{StaticResource FontSizeCaption}" />
+
+                                <TextBlock Text="{Binding Workouts}"
+                                           FontSize="{StaticResource FontSizeCaption}"
+                                           Opacity="0.8" />
+                            </StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </controls:FlyoutPanel>
+    </Grid>
 </UserControl>

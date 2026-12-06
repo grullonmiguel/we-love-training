@@ -1,0 +1,67 @@
+<UserControl x:Class="WeLoveTraining.Views.Dialogs.RoutinePeriodDialogView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             xmlns:controls="clr-namespace:WeLoveTraining.Controls">
+    <!-- A routine period: name, first day, week types. Save shows a problem in the error banner. -->
+    <StackPanel MinWidth="360"
+                MaxWidth="480"
+                Margin="{StaticResource PagePadding}">
+        <TextBlock Text="{Binding Title}"
+                   Style="{StaticResource SubtitleTextStyle}"
+                   Margin="0,0,0,12" />
+
+        <TextBlock Text="The stretch of time you follow one set of routines, like the coach's 8-week program. A new period ends the one before it the day before it starts."
+                   Style="{StaticResource BodyTextStyle}"
+                   TextWrapping="Wrap"
+                   Margin="0,0,0,12"
+                   Visibility="{Binding IsNew, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+        <controls:MessageBanner Severity="Error"
+                                Message="{Binding ErrorMessage}"
+                                Visibility="{Binding ErrorMessage, Converter={StaticResource NullToCollapsedConverter}}"
+                                Margin="0,0,0,12" />
+
+        <TextBlock Text="Name" Style="{StaticResource FieldLabelTextStyle}" />
+
+        <TextBox Style="{StaticResource OutlinedTextBoxStyle}"
+                 Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                 AutomationProperties.Name="Period name"
+                 materialDesign:HintAssist.Hint="Program 2"
+                 Margin="0,0,0,12" />
+
+        <TextBlock Text="First day" Style="{StaticResource FieldLabelTextStyle}" />
+
+        <DatePicker Style="{StaticResource OutlinedDatePickerStyle}"
+                    SelectedDate="{Binding StartsOn}"
+                    AutomationProperties.Name="First day of the period"
+                    Margin="0,0,0,12" />
+
+        <TextBlock Text="Week types, in order" Style="{StaticResource FieldLabelTextStyle}" />
+
+        <TextBox Style="{StaticResource OutlinedTextBoxStyle}"
+                 Text="{Binding WeekTypes, UpdateSourceTrigger=PropertyChanged}"
+                 AutomationProperties.Name="Week types in order, separated by commas"
+                 materialDesign:HintAssist.Hint="Carga, Carga, CHOQUE, Descarga" />
+
+        <TextBlock Text="One per week, separated by commas. The period lasts that many weeks."
+                   Style="{StaticResource CaptionTextStyle}"
+                   TextWrapping="Wrap"
+                   Margin="0,4,0,0" />
+
+        <StackPanel Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Margin="0,24,0,0">
+            <Button Content="Cancel"
+                    Command="{Binding CancelCommand}"
+                    Style="{StaticResource TextButtonStyle}"
+                    IsCancel="True" />
+
+            <Button Content="Save"
+                    Command="{Binding SaveCommand}"
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    Margin="0"
+                    IsDefault="True" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

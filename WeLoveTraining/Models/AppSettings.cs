@@ -23,11 +23,15 @@ public sealed class AppSettings
     /// <summary>The day her check-in week starts. Check-ins are stored by that day, so changing it starts a new week.</summary>
     public DayOfWeek WeekStartDay { get; set; } = DayOfWeek.Monday;
 
-    /// <summary>The first day of her training program, or null when not set.</summary>
+    /// <summary>Older settings files only: the program's first day, moved to the database as a routine period (<see cref="Services.RoutineStore"/>).</summary>
+    [Obsolete("Programs are routine periods in the database: use IRoutineStore.")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateOnly? ProgramStart { get; set; }
 
-    /// <summary>The program's week types in order, comma-separated (for example "Carga, Carga, CHOQUE, Descarga").</summary>
-    public string ProgramWeeks { get; set; } = string.Empty;
+    /// <summary>Older settings files only: the program's week types, moved with <see cref="ProgramStart"/>.</summary>
+    [Obsolete("Programs are routine periods in the database: use IRoutineStore.")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ProgramWeeks { get; set; }
 
     /// <summary>Injuries, conditions and exercise limits the AI coach must respect.</summary>
     public string SafetyNotes { get; set; } = string.Empty;

@@ -1,5 +1,6 @@
 using Dapper;
 using Microsoft.Extensions.Logging.Abstractions;
+using WeLoveTraining.Models;
 using WeLoveTraining.Services;
 using WeLoveTraining.Services.Interfaces;
 
@@ -11,6 +12,7 @@ public sealed class HevySyncTests : IDisposable
     private readonly string _folder = Path.Combine(Path.GetTempPath(), $"wlt-test-{Guid.NewGuid():N}");
     private readonly Database _database;
     private readonly HevyStore _store;
+    private readonly RoutineStore _routines;
     private readonly ImportService _imports;
     private readonly FakeHevy _hevy = new();
     private readonly HevySync _sync;
@@ -21,7 +23,8 @@ public sealed class HevySyncTests : IDisposable
         _database = new Database(NullLogger<Database>.Instance, Path.Combine(_folder, "training.db"));
         _store = new HevyStore(_database);
         _imports = new ImportService(_database, Path.Combine(_folder, "imports"));
-        _sync = new HevySync(_hevy, _store, _imports);
+        _routines = new RoutineStore(_database, new NoSettings());
+        _sync = new HevySync(_hevy, _store, _routines, _imports);
     }
 
     public void Dispose()
@@ -30,8 +33,19 @@ public sealed class HevySyncTests : IDisposable
         Directory.Delete(_folder, recursive: true);
     }
 
+    private sealed class NoSettings : ISettingsService
+    {
+        public AppSettings Current { get; } = new();
+
+        public void Save()
+        {
+        }
+    }
+
     private sealed class FakeHevy : IHevyClient
     {
+        public List<HevyRoutine> Routines { get; } = [];
+
         public List<List<HevyWorkout>> WorkoutPages { get; } = [];
 
         public List<List<HevyWorkoutEvent>> EventPages { get; } = [];
@@ -55,7 +69,7 @@ public sealed class HevySyncTests : IDisposable
             return Page(EventPages, page);
         }
 
-        public Task<HevyPage<HevyRoutine>> GetRoutinesAsync(int page, CancellationToken cancellationToken = default) => Page(new List<List<HevyRoutine>>(), page);
+        public Task<HevyPage<HevyRoutine>> GetRoutinesAsync(int page, CancellationToken cancellationToken = default) => Page([Routines], page);
 
         public Task<HevyPage<HevyExerciseTemplate>> GetExerciseTemplatesAsync(int page, CancellationToken cancellationToken = default)
         {
@@ -194,4 +208,27 @@ public sealed class HevySyncTests : IDisposable
     [InlineData("glutes", "Glutes")]
     [InlineData(null, "Other")]
     public void Muscle_groups_read_as_words(string? hevy, string shown) => Assert.Equal(shown, HevyTrainingLog.MuscleGroup(hevy));
+
+    [Fact]
+    public async Task Routines_are_copied_into_the_running_period_only()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        _routines.Save(new RoutinePeriod(0, "Program 1", today.AddDays(-56), "A, B, C, D", DateOnly.MaxValue)); // ended 4 weeks ago
+        var routine = new HevyRoutine("r1", "Lower A", null, DateTimeOffset.UnixEpoch,
+            [new HevyExercise("Squat", "SQ", "Demo: https://example.com", 90, null, [new HevySet("normal", null, null, null, null, new HevyRepRange(8, 12))])]);
+        _hevy.Routines.Add(routine);
+
+        await _sync.SyncAsync(cancellationToken: TestContext.Current.CancellationToken);
+        var ended = _routines.Periods()[0];
+        Assert.Empty(_routines.Routines(ended.Id));
+
+        _routines.Save(new RoutinePeriod(0, "Program 2", today.AddDays(-7), "A, B, C, D", DateOnly.MaxValue));
+        await _sync.SyncAsync(cancellationToken: TestContext.Current.CancellationToken);
+        var running = _routines.Periods()[1];
+
+        var saved = Assert.Single(_routines.Routines(running.Id));
+        Assert.Equal(routine.Title, saved.Title);
+        Assert.Equal(routine.Exercises[0].Sets[0], saved.Exercises[0].Sets[0]);
+        Assert.Empty(_routines.Routines(ended.Id));
+    }
 }

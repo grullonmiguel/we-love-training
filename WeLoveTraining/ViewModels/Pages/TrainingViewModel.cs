@@ -11,8 +11,19 @@ using SkiaSharp;
 using WeLoveTraining.Helpers;
 using WeLoveTraining.Services;
 using WeLoveTraining.Services.Interfaces;
+using WeLoveTraining.ViewModels.Controls;
+using WeLoveTraining.ViewModels.Dialogs;
 
 namespace WeLoveTraining.ViewModels.Pages;
+
+/// <summary>One exercise of a routine: its name, its sets in words ("3 × 8–12 reps · rest 1:30") and the coach's notes.</summary>
+public sealed record RoutineLine(string Title, string Sets, string? Notes);
+
+/// <summary>One routine as saved for a period, with how many workouts were started from it in that period.</summary>
+public sealed record RoutineCard(string Title, string Done, IReadOnlyList<RoutineLine> Exercises);
+
+/// <summary>A period in the list of periods: its name, dates, and workouts done against planned.</summary>
+public sealed record PeriodItem(RoutinePeriod Period, string Name, string Dates, string Workouts);
 
 /// <summary>
 /// Strength and consistency over the last 8 weeks: sessions per week against her target, the top weight of the exercise she
@@ -30,8 +41,11 @@ public sealed partial class TrainingViewModel : PageViewModelBase
     private readonly ISnackbarService _snackbar;
     private readonly IHevySync _sync;
     private readonly IHevyStore _hevy;
+    private readonly IRoutineStore _routines;
+    private readonly IDialogService _dialogs;
     private readonly ILogger<TrainingViewModel> _logger;
     private IReadOnlyList<Workout> _workouts = [];
+    private IReadOnlyList<RoutinePeriod> _periods = [];
 
     public TrainingViewModel(
         ITrainingLog log,
@@ -40,8 +54,12 @@ public sealed partial class TrainingViewModel : PageViewModelBase
         ISnackbarService snackbar,
         IHevySync sync,
         IHevyStore hevy,
+        IRoutineStore routines,
+        IDialogService dialogs,
         ILogger<TrainingViewModel> logger)
     {
+        _routines = routines;
+        _dialogs = dialogs;
         _log = log;
         _sync = sync;
         _hevy = hevy;
@@ -57,6 +75,40 @@ public sealed partial class TrainingViewModel : PageViewModelBase
     public override bool KeepAlive => false;
 
     public bool IsSample => _log.IsSample;
+
+    /// <summary>The routine period whose routines are shown: the current one unless she opened another from the list.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPeriod), nameof(IsOtherPeriod))]
+    [NotifyCanExecuteChangedFor(nameof(EditPeriodCommand))]
+    private RoutinePeriod? shownPeriod;
+
+    public bool HasPeriod => ShownPeriod is not null;
+
+    /// <summary>True when the shown period isn't the one the page opens on, so "Back to the current period" shows.</summary>
+    public bool IsOtherPeriod => ShownPeriod is not null && ShownPeriod != RoutinePeriods.Shown(_periods, Today);
+
+    /// <summary>"Program 2 · Nov 2 – Dec 27, 2026".</summary>
+    [ObservableProperty]
+    private string? periodTitle;
+
+    /// <summary>"Week 4 of 8 · CHOQUE · 11 of 24 workouts", or how to start when there is no period.</summary>
+    [ObservableProperty]
+    private string periodStatus = "No routine period yet. Add the coach's program with its first day and week types.";
+
+    [ObservableProperty]
+    private IReadOnlyList<RoutineCard> routineCards = [];
+
+    /// <summary>Why no routines show, or null when some do.</summary>
+    [ObservableProperty]
+    private string? routinesEmptyText;
+
+    [ObservableProperty]
+    private IReadOnlyList<PeriodItem> periodItems = [];
+
+    /// <summary>Every period, newest first, opened from the Periods button.</summary>
+    public FlyoutViewModel PeriodsFlyout { get; } = new() { Title = "Routine periods", Subtitle = "Newest first. Choose one to see its routines." };
+
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
 
     /// <summary>When Hevy last synced, the sync's progress while it runs, or why it stopped.</summary>
     [ObservableProperty]
@@ -175,6 +227,7 @@ public sealed partial class TrainingViewModel : PageViewModelBase
             _workouts = await Task.Run(() =>
             {
                 lastSync = _hevy.LastSync();
+                _periods = _routines.Periods();
                 return _log.Workouts(weeks[0], weeks[^1].AddDays(6));
             });
             SyncStatus ??= LastSyncText(lastSync);
@@ -224,7 +277,107 @@ public sealed partial class TrainingViewModel : PageViewModelBase
         ProgramSections = ProgramBands(color);
         Exercises = TrainingStats.Exercises(_workouts);
         SelectedExercise = Exercises.FirstOrDefault();
+        await ShowPeriodAsync(RoutinePeriods.Shown(_periods, today));
     }
+
+    [RelayCommand]
+    private async Task NewPeriodAsync()
+    {
+        // A new period usually starts when the current one ends.
+        var current = RoutinePeriods.Current(_periods, Today);
+        var start = current is { EndsOn: var end } && end != DateOnly.MaxValue ? end.AddDays(1) : Today;
+        await SavePeriodAsync(new RoutinePeriodDialogViewModel(null, start));
+    }
+
+    private bool CanEditPeriod() => ShownPeriod is not null;
+
+    [RelayCommand(CanExecute = nameof(CanEditPeriod))]
+    private Task EditPeriodAsync() => SavePeriodAsync(new RoutinePeriodDialogViewModel(ShownPeriod, Today));
+
+    [RelayCommand]
+    private async Task OpenPeriodAsync(PeriodItem item)
+    {
+        PeriodsFlyout.Close();
+        await ShowPeriodAsync(item.Period);
+    }
+
+    [RelayCommand]
+    private Task BackToCurrentPeriodAsync() => ShowPeriodAsync(RoutinePeriods.Shown(_periods, Today));
+
+    private async Task SavePeriodAsync(RoutinePeriodDialogViewModel dialog)
+    {
+        if (await _dialogs.ShowAsync(dialog) is not { } period)
+        {
+            return;
+        }
+
+        try
+        {
+            await Task.Run(() => _routines.Save(period));
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _dialogs.ShowMessageAsync("Can't save this period", ex.Message);
+            return;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Could not save the routine period");
+            _snackbar.Show("Could not save the period. Try again.");
+            return;
+        }
+
+        // The bands on the strength chart and the period list change too.
+        await LoadAsync();
+    }
+
+    private async Task ShowPeriodAsync(RoutinePeriod? period)
+    {
+        ShownPeriod = period;
+        if (period is null)
+        {
+            PeriodTitle = null;
+            RoutineCards = [];
+            RoutinesEmptyText = null;
+            PeriodItems = [];
+            return;
+        }
+
+        var today = Today;
+        var planned = _settings.Current.StrengthDaysPerWeek;
+        try
+        {
+            var (routines, sessions, items) = await Task.Run(() =>
+            {
+                // Workouts up to today: a period still running isn't short of the weeks still to come.
+                var done = _periods.ToDictionary(p => p.Id, p => p.StartsOn > today ? 0 : _routines.SessionsByRoutine(p.StartsOn, Min(p.EndsOn, today)).Values.Sum());
+                return (_routines.Routines(period.Id), _routines.SessionsByRoutine(period.StartsOn, Min(period.EndsOn, today)), done);
+            });
+
+            string Workouts(RoutinePeriod p) => $"{items[p.Id]} of {planned * RoutinePeriods.WeekCount(p, today)} workouts";
+
+            PeriodTitle = $"{period.Name} · {RoutinePeriods.Dates(period)}";
+            var status = Weeks.ProgramStatus(period.StartsOn, period.WeekTypes, today);
+            PeriodStatus = string.Join(" · ", new[] { status, period.StartsOn > today ? null : Workouts(period) }.Where(s => s is not null));
+            RoutineCards = routines
+                .Select(r => new RoutineCard(
+                    r.Title,
+                    sessions.GetValueOrDefault(r.Id) switch { 0 => "Not done yet", 1 => "Done once", var n => $"Done {n} times" },
+                    r.Exercises.Select(e => new RoutineLine(e.Title, RoutinePeriods.Sets(e), string.IsNullOrWhiteSpace(e.Notes) ? null : e.Notes.Trim())).ToList()))
+                .ToList();
+            RoutinesEmptyText = routines.Count > 0 ? null
+                : period.Contains(today) ? "No routines saved for this period yet. Sync with Hevy to save the routines you follow now."
+                : "No routines were saved for this period.";
+            PeriodItems = _periods.Reverse().Select(p => new PeriodItem(p, p.Name, RoutinePeriods.Dates(p), p.StartsOn > today ? "Not started" : Workouts(p))).ToList();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Could not load the routines of period {Id}", period.Id);
+            _snackbar.Show("Could not load the routines. Check the logs if this keeps happening.");
+        }
+    }
+
+    private static DateOnly Min(DateOnly a, DateOnly b) => a < b ? a : b;
 
     private void ShowStrength()
     {
@@ -260,10 +413,10 @@ public sealed partial class TrainingViewModel : PageViewModelBase
         };
     }
 
-    // One band per program week, its type written at the top; the same type gets the same shade.
+    // One band per week of each routine period, its type written at the top; the same type gets the same shade.
     private RectangularSection[] ProgramBands(SKColor color)
     {
-        var schedule = Weeks.ProgramSchedule(_settings.Current.ProgramStart, _settings.Current.ProgramWeeks);
+        var schedule = _periods.SelectMany(p => Weeks.ProgramSchedule(p.StartsOn, p.WeekTypes).Where(w => w.Start <= p.EndsOn)).ToList();
         var types = schedule.Select(s => s.Type).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         return schedule
             .Select(s => new RectangularSection

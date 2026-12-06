@@ -86,8 +86,8 @@
                 </controls:FeatureCard>
             </UniformGrid>
 
-            <!-- Her check-in day and her training program: Home shows "Week 4 of 8 · CHOQUE" from the program. -->
-            <TextBlock Text="Check-in and program"
+            <!-- Her check-in day. The training program is a routine period on Training > Routines. -->
+            <TextBlock Text="Check-in"
                        Style="{StaticResource SubtitleTextStyle}"
                        Margin="0,8,0,12" />
 
@@ -104,22 +104,7 @@
                               AutomationProperties.Name="Week starts on" />
                 </controls:FeatureCard>
 
-                <controls:FeatureCard Icon="CalendarStartOutline"
-                                      Title="Program start"
-                                      Text="The first day of your training program.">
-                    <DatePicker Style="{StaticResource OutlinedDatePickerStyle}"
-                                SelectedDate="{Binding ProgramStart}"
-                                AutomationProperties.Name="Program start date" />
-                </controls:FeatureCard>
-
-                <controls:FeatureCard Icon="FormatListNumbered"
-                                      Title="Program weeks"
-                                      Text="Each week's type in order, separated by commas.">
-                    <TextBox Style="{StaticResource OutlinedTextBoxStyle}"
-                             Text="{Binding ProgramWeeks, UpdateSourceTrigger=PropertyChanged}"
-                             AutomationProperties.Name="Program week types, separated by commas"
-                             materialDesign:HintAssist.Hint="Carga, Carga, CHOQUE, Descarga" />
-                </controls:FeatureCard>
+                <!-- The program (start and week types) moved to Training > Routines, as routine periods. -->
             </UniformGrid>
 
             <!-- Safety notes: the AI coach is told to respect these. -->

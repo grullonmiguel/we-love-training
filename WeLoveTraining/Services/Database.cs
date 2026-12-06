@@ -97,6 +97,25 @@ public sealed class Database : IDatabase
             synced_at TEXT NOT NULL
         );
         """,
+
+        // 5: routine periods (the stretch a set of routines is followed: her 8-week program, then the next block) and a copy
+        // of each Hevy routine as it was in a period. Hevy keeps no dates or older versions, so this is the only history.
+        // A period's end is not stored: it is its length (one week per week type) or the day before the next one starts.
+        """
+        CREATE TABLE routine_periods (
+            id         INTEGER PRIMARY KEY,
+            name       TEXT NOT NULL,
+            starts_on  TEXT NOT NULL UNIQUE,
+            week_types TEXT NOT NULL
+        );
+        CREATE TABLE routine_snapshots (
+            period_id  INTEGER NOT NULL REFERENCES routine_periods(id) ON DELETE CASCADE,
+            routine_id TEXT NOT NULL,
+            position   INTEGER NOT NULL,
+            json       TEXT NOT NULL,
+            PRIMARY KEY (period_id, routine_id)
+        );
+        """,
     ];
 
     private readonly ILogger<Database> _logger;

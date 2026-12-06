@@ -41,6 +41,12 @@
                                     Visibility="{Binding Notice, Converter={StaticResource NullToCollapsedConverter}}"
                                     Margin="0,0,0,12" />
 
+            <!-- Hevy's API terms: Hevy data may go to an AI only if the AI provider doesn't train on it. -->
+            <controls:MessageBanner Severity="Warning"
+                                    Message="This summary includes your Hevy workouts. Paste it only into an AI that doesn't train on your data: Gemini in Google Workspace, or your own Gemini with Keep Activity turned off."
+                                    Visibility="{Binding HevyNotice, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                    Margin="0,0,0,12" />
+
             <controls:SectionCard>
                 <controls:SectionCard.Header>
                     <StackPanel Orientation="Horizontal">

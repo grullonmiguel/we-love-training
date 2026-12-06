@@ -166,4 +166,53 @@ public sealed class StoreTests : IDisposable
             [new HevyExerciseTemplate("C1", "Banded hip thrust", "weight_reps", "glutes", "other", true), new HevyExerciseTemplate("SQ", "Squat", "weight_reps", "quadriceps", "barbell", false)],
             store.ExerciseTemplates());
     }
+
+#pragma warning disable CS0618 // Writes the legacy program properties the carry-over reads.
+    [Fact]
+    public void Routine_periods_carry_over_the_program_and_refuse_a_second_period_on_the_same_day()
+    {
+        var settings = new FakeSettings();
+        settings.Current.ProgramStart = new DateOnly(2026, 11, 2);
+        settings.Current.ProgramWeeks = "Intro, Carga, Carga, CHOQUE";
+        var store = new RoutineStore(_database, settings);
+
+        var program = Assert.Single(store.Periods());
+        Assert.Equal(("Program", new DateOnly(2026, 11, 2), "Intro, Carga, Carga, CHOQUE", new DateOnly(2026, 11, 29)), (program.Name, program.StartsOn, program.WeekTypes, program.EndsOn));
+        Assert.Null(settings.Current.ProgramStart);
+        Assert.Null(settings.Current.ProgramWeeks);
+        Assert.Equal(1, settings.Saves);
+
+        store.Save(program with { Name = "Program 1" });
+        store.Save(new RoutinePeriod(0, " Program 2 ", new DateOnly(2026, 11, 23), "Carga", DateOnly.MaxValue));
+        var ex = Assert.Throws<InvalidOperationException>(() => store.Save(new RoutinePeriod(0, "Again", new DateOnly(2026, 11, 23), "Carga", DateOnly.MaxValue)));
+        Assert.Contains("Another period starts on that day", ex.Message);
+
+        var periods = store.Periods();
+        Assert.Equal(["Program 1", "Program 2"], periods.Select(p => p.Name));
+        Assert.Equal(new DateOnly(2026, 11, 22), periods[0].EndsOn); // cut short by Program 2
+    }
+#pragma warning restore CS0618
+
+    [Fact]
+    public void Routine_snapshots_replace_and_sessions_count_by_routine()
+    {
+        var store = new RoutineStore(_database, new FakeSettings());
+        store.Save(new RoutinePeriod(0, "P", new DateOnly(2026, 11, 2), "A", DateOnly.MaxValue));
+        var id = store.Periods()[0].Id;
+        HevyRoutine Routine(string rid) => new(rid, rid, null, DateTimeOffset.UnixEpoch, []);
+
+        store.SaveRoutines(id, [Routine("b"), Routine("a")]);
+        Assert.Equal(["b", "a"], store.Routines(id).Select(r => r.Id));
+        store.SaveRoutines(id, [Routine("a")]);
+        Assert.Equal(["a"], store.Routines(id).Select(r => r.Id));
+
+        HevyWorkout Workout(string wid, string? routine, int day) =>
+            new(wid, wid, routine, new DateTimeOffset(new DateTime(2026, 11, day, 9, 0, 0, DateTimeKind.Local)), DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, []);
+        new HevyStore(_database).SaveWorkouts([Workout("w1", "a", 2), Workout("w2", "a", 4), Workout("w3", null, 5), Workout("w4", "a", 9)]);
+
+        var sessions = store.SessionsByRoutine(new DateOnly(2026, 11, 2), new DateOnly(2026, 11, 8));
+        Assert.Equal(2, sessions["a"]);
+        Assert.Equal(1, sessions[""]);
+        Assert.Equal(3, store.SessionsByRoutine(new DateOnly(2026, 11, 2), DateOnly.MaxValue)["a"]);
+    }
 }

@@ -56,8 +56,6 @@ public sealed partial class SettingsViewModel : PageViewModelBase
         ProteinTarget = DatedTargets.On(targets.History(TargetKind.Protein), today);
         StrengthDaysPerWeek = current.StrengthDaysPerWeek;
         WeekStartDay = current.WeekStartDay;
-        ProgramStart = current.ProgramStart?.ToDateTime(TimeOnly.MinValue);
-        ProgramWeeks = current.ProgramWeeks;
         SafetyNotes = current.SafetyNotes;
         AiProvider = current.AiProvider;
         AiApiKey = Secrets.Unprotect(current.AiApiKeyProtected);
@@ -104,13 +102,6 @@ public sealed partial class SettingsViewModel : PageViewModelBase
     [ObservableProperty]
     private DayOfWeek weekStartDay;
 
-    // DatePicker works in DateTime; the setting keeps the date only.
-    [ObservableProperty]
-    private DateTime? programStart;
-
-    [ObservableProperty]
-    private string programWeeks = string.Empty;
-
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsAiKeyNeeded))]
     private AiProvider aiProvider;
@@ -135,11 +126,6 @@ public sealed partial class SettingsViewModel : PageViewModelBase
     partial void OnStrengthDaysPerWeekChanged(int value) => SaveIfValid(value, nameof(StrengthDaysPerWeek), s => s.StrengthDaysPerWeek = value);
 
     partial void OnWeekStartDayChanged(DayOfWeek value) => SaveIfValid(value, nameof(WeekStartDay), s => s.WeekStartDay = value);
-
-    partial void OnProgramStartChanged(DateTime? value) =>
-        SaveIfValid(value, nameof(ProgramStart), s => s.ProgramStart = value is { } date ? DateOnly.FromDateTime(date) : null);
-
-    partial void OnProgramWeeksChanged(string value) => SaveIfValid(value, nameof(ProgramWeeks), s => s.ProgramWeeks = value.Trim());
 
     partial void OnSafetyNotesChanged(string value) => SaveIfValid(value, nameof(SafetyNotes), s => s.SafetyNotes = value);
 

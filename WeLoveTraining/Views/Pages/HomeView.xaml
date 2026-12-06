@@ -16,7 +16,7 @@
                                        FontWeight="SemiBold"
                                        HorizontalAlignment="Right" />
 
-                            <!-- The program's week from Settings; hidden until a program is set. -->
+                            <!-- The routine period's week (Training > Routines); hidden until there is a period. -->
                             <TextBlock Text="{Binding ProgramStatus}"
                                        Foreground="{DynamicResource MaterialDesign.Brush.Primary}"
                                        FontWeight="SemiBold"

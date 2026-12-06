@@ -3,7 +3,7 @@ namespace WeLoveTraining.Services.Interfaces;
 /// <summary>What a sync changed: workouts added or updated, and workouts removed because she deleted them in Hevy.</summary>
 public sealed record HevySyncResult(int Saved, int Deleted);
 
-/// <summary>Brings her Hevy workouts and exercise list into training.db.</summary>
+/// <summary>Brings her Hevy workouts, exercise list and the current routine period's routines into training.db.</summary>
 public interface IHevySync
 {
     /// <summary>

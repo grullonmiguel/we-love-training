@@ -31,6 +31,7 @@ public sealed partial class HomeViewModel : PageViewModelBase
     private readonly IBodyFatStore _bodyFat;
     private readonly ITrainingLog _training;
     private readonly IHevyStore _hevy;
+    private readonly IRoutineStore _routines;
     private readonly IDialogService _dialogs;
     private readonly INavigationService _navigation;
     private readonly IThemeService _theme;
@@ -43,6 +44,7 @@ public sealed partial class HomeViewModel : PageViewModelBase
         IBodyFatStore bodyFat,
         ITrainingLog training,
         IHevyStore hevy,
+        IRoutineStore routines,
         IDialogService dialogs,
         INavigationService navigation,
         IThemeService theme,
@@ -54,6 +56,7 @@ public sealed partial class HomeViewModel : PageViewModelBase
         _bodyFat = bodyFat;
         _training = training;
         _hevy = hevy;
+        _routines = routines;
         _dialogs = dialogs;
         _navigation = navigation;
         _theme = theme;
@@ -69,8 +72,9 @@ public sealed partial class HomeViewModel : PageViewModelBase
 
     public string WeekLabel => $"Week of {Weeks.Current(_settings.Current.WeekStartDay):dddd, MMMM d}";
 
-    /// <summary>"Week 4 of 8 · CHOQUE", or null when no program is set in Settings.</summary>
-    public string? ProgramStatus => Weeks.ProgramStatus(_settings.Current.ProgramStart, _settings.Current.ProgramWeeks, DateOnly.FromDateTime(DateTime.Today));
+    /// <summary>"Program 2 · Week 4 of 8 · CHOQUE" from the routine period shown on Training, or null when there is none.</summary>
+    [ObservableProperty]
+    private string? programStatus;
 
     [ObservableProperty]
     private string checkInStatus = string.Empty;
@@ -254,7 +258,7 @@ public sealed partial class HomeViewModel : PageViewModelBase
         try
         {
             var firstDay = _settings.Current.WeekStartDay;
-            var (thisWeek, weights, waist, hips, scales, workouts, lastSync) = await Task.Run(() =>
+            var (thisWeek, weights, waist, hips, scales, workouts, lastSync, periods) = await Task.Run(() =>
                 (_store.Get(week),
                  WeightTrend.Build(_store.List()),
                  WeightTrend.Build(_store.AnswerHistory("waist")),
@@ -263,13 +267,18 @@ public sealed partial class HomeViewModel : PageViewModelBase
                      .Where(q => q.Kind == AnswerKind.Scale)
                      .ToDictionary(q => q.Key, q => _store.AnswerHistory(q.Key)),
                  _training.Workouts(week, week.AddDays(6)),
-                 _hevy.LastSync()));
+                 _hevy.LastSync(),
+                 _routines.Periods()));
             var energy = HomeSummary.RecentScores(scales["energy"], TrendWeeks);
             var (scoreWeeks, scoreRows) = ScoreGrid.Build(scales, TrendWeeks);
             ScoreWeeks = scoreWeeks.Select(w => w.ToString("MMM d", CultureInfo.CurrentCulture)).ToList();
             ScoreRows = scoreRows;
 
             CheckInStatus = HomeSummary.CheckInStatus(thisWeek);
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            ProgramStatus = RoutinePeriods.Shown(periods, today) is { } period && Weeks.ProgramStatus(period.StartsOn, period.WeekTypes, today) is { } status
+                ? $"{period.Name} · {status}"
+                : null;
 
             var target = _settings.Current.StrengthDaysPerWeek;
             var sessions = TrainingStats.SessionsPerWeek(workouts, [week], firstDay)[0];

@@ -6,6 +6,12 @@ using WeLoveTraining.Services.Interfaces;
 namespace WeLoveTraining.Helpers;
 
 /// <summary>
+/// Her training for the summary, from Hevy: the routine period (null if none), its workouts up to the end of the week (or the
+/// last 8 weeks without a period), and the routines she follows in it.
+/// </summary>
+public sealed record CoachTraining(RoutinePeriod? Period, IReadOnlyList<Workout> Workouts, IReadOnlyList<HevyRoutine> Routines);
+
+/// <summary>
 /// The weekly summary she pastes into her AI coach: the coaching rules, her targets and safety notes, then the week's
 /// check-in answers, with last week's number beside each number answer. Plain text with no name or other identifying details.
 /// Numbers use the invariant culture (a dot for decimals), the same as they are stored.
@@ -17,6 +23,7 @@ public static class CoachSummary
     /// <param name="weights">Every week's body weight with its 4-week average (<see cref="WeightTrend.Build(IEnumerable{CheckInSummary})"/>); weeks after <paramref name="weekStart"/> are ignored.</param>
     /// <param name="calorieTarget">The calorie target in effect that week; <paramref name="proteinTarget"/> the same for protein.</param>
     /// <param name="bodyFat">Every body fat measurement, oldest first; the latest one up to the end of the week is included.</param>
+    /// <param name="training">Her workouts and routines from Hevy; null leaves the training section out (not synced, or sample data).</param>
     public static string Build(
         DateOnly weekStart,
         CheckIn? week,
@@ -25,7 +32,8 @@ public static class CoachSummary
         IReadOnlyList<WeightPoint> weights,
         int? calorieTarget = null,
         int? proteinTarget = null,
-        IReadOnlyList<BodyFatEntry>? bodyFat = null)
+        IReadOnlyList<BodyFatEntry>? bodyFat = null,
+        CoachTraining? training = null)
     {
         var text = new StringBuilder();
         var status = week?.SubmittedAt is null ? "draft, not submitted yet" : "submitted";
@@ -47,6 +55,10 @@ public static class CoachSummary
 
         AppendWeightTrend(text, weights.Where(w => w.Week <= weekStart).ToList());
         AppendBodyFat(text, bodyFat?.Where(b => b.MeasuredOn < weekStart.AddDays(7)).ToList() ?? []);
+        if (training is not null)
+        {
+            AppendTraining(text, training, weekStart, settings.StrengthDaysPerWeek);
+        }
 
         var unanswered = new List<string>();
         foreach (var group in CheckInQuestions.All.GroupBy(q => q.Group))
@@ -104,6 +116,46 @@ public static class CoachSummary
         if (weights.Count > 1)
         {
             text.AppendLine(Invariant, $"- Change since the first weigh-in ({weights[0].Week:MMM d}): {Change(latest.Lbs - weights[0].Lbs)} lbs");
+        }
+    }
+
+    // Logged in Hevy: the week's sessions, each exercise's top set against the best earlier in the period, and the routines.
+    // Weights are what she lifted; the instructions above tell the coach never to prescribe them.
+    private static void AppendTraining(StringBuilder text, CoachTraining training, DateOnly weekStart, int target)
+    {
+        var weekEnd = weekStart.AddDays(6);
+        var thisWeek = training.Workouts.Where(w => w.Date >= weekStart && w.Date <= weekEnd).ToList();
+        var earlier = training.Workouts.Where(w => w.Date < weekStart).ToList();
+
+        text.AppendLine();
+        text.AppendLine("Training (logged in Hevy)");
+        if (training.Period is { } period)
+        {
+            var status = Weeks.ProgramStatus(period.StartsOn, period.WeekTypes, weekStart);
+            text.AppendLine(Invariant, $"- Routine period: {period.Name}, {RoutinePeriods.Dates(period)}{(status is null ? string.Empty : $" ({status})")}");
+        }
+
+        text.AppendLine(Invariant, $"- Strength sessions this week: {thisWeek.Count} of {target}");
+
+        var (bestLabel, firstLabel) = training.Period is null
+            ? ("best in the weeks before", "first time in the last 8 weeks")
+            : ("best earlier in this period", "first time in this period");
+        foreach (var exercise in thisWeek.SelectMany(w => w.Sets).GroupBy(s => s.Exercise))
+        {
+            var top = exercise.OrderByDescending(s => s.Lbs).ThenByDescending(s => s.Reps).First();
+            var best = earlier.SelectMany(w => w.Sets).Where(s => s.Exercise == exercise.Key).Select(s => (double?)s.Lbs).Max();
+            var against = best is { } lbs ? string.Create(Invariant, $"{bestLabel}: {lbs:0.#} lbs") : firstLabel;
+            text.AppendLine(Invariant, $"- {exercise.Key}: top set {top.Lbs:0.#} lbs × {top.Reps} ({against})");
+        }
+
+        if (training.Routines.Count > 0)
+        {
+            text.AppendLine();
+            text.AppendLine("Current routines");
+            foreach (var routine in training.Routines)
+            {
+                text.AppendLine($"- {routine.Title}: {string.Join(", ", routine.Exercises.Select(e => e.Title))}");
+            }
         }
     }
 

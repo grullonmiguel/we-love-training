@@ -29,4 +29,31 @@ public class CoachSummaryTests
 
         Assert.DoesNotContain("Weight trend", CoachSummary.Build(Week, null, null, new AppSettings(), later));
     }
+
+    [Fact]
+    public void Build_includes_training_from_hevy_and_leaves_it_out_without()
+    {
+        // Week is Nov 30; the period started Nov 2 with 8 week types, so this is its week 5.
+        var period = new WeLoveTraining.Services.Interfaces.RoutinePeriod(1, "Program 2", new DateOnly(2026, 11, 2), "Intro, Carga, Carga, CHOQUE, Descarga, Carga, CHOQUE, Descarga", new DateOnly(2026, 12, 27));
+        Workout Session(int daysFromWeek, params WorkoutSet[] sets) => new(Week.AddDays(daysFromWeek), sets);
+        var training = new CoachTraining(
+            period,
+            [
+                Session(-14, new WorkoutSet("Hip thrust", "Glutes", 125, 10)),
+                Session(-7, new WorkoutSet("Hip thrust", "Glutes", 130, 8)),
+                Session(0, new WorkoutSet("Hip thrust", "Glutes", 135, 8), new WorkoutSet("Hip thrust", "Glutes", 135, 6), new WorkoutSet("Squat", "Legs", 95, 8)),
+                Session(2, new WorkoutSet("Lat pulldown", "Back", 70, 10)),
+            ],
+            [new WeLoveTraining.Services.Interfaces.HevyRoutine("r1", "Lower A", null, DateTimeOffset.UnixEpoch,
+                [new("Hip Thrust (Barbell)", "HT", null, 90, null, []), new("Squat (Barbell)", "SQ", null, 90, null, [])])]);
+
+        var text = CoachSummary.Build(Week, null, null, new AppSettings(), [], training: training);
+
+        Assert.Contains("- Routine period: Program 2, Nov 2 – Dec 27, 2026 (Week 5 of 8 · Descarga)", text);
+        Assert.Contains("- Strength sessions this week: 2 of 3", text);
+        Assert.Contains("- Hip thrust: top set 135 lbs × 8 (best earlier in this period: 130 lbs)", text);
+        Assert.Contains("- Squat: top set 95 lbs × 8 (first time in this period)", text);
+        Assert.Contains("- Lower A: Hip Thrust (Barbell), Squat (Barbell)", text);
+        Assert.DoesNotContain("Training (logged in Hevy)", CoachSummary.Build(Week, null, null, new AppSettings(), []));
+    }
 }

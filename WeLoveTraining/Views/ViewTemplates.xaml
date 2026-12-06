@@ -47,5 +47,8 @@
     <DataTemplate DataType="{x:Type dialogs:BodyFatDialogViewModel}">
         <dialogViews:BodyFatDialogView />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type dialogs:RoutinePeriodDialogViewModel}">
+        <dialogViews:RoutinePeriodDialogView />
+    </DataTemplate>
 
 </ResourceDictionary>
