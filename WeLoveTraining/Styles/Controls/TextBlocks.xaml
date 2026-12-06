@@ -8,10 +8,12 @@
 
     <!-- TEXT STYLES. Views pick one of these by key; they never set font sizes or colors inline. -->
 
+    <!-- A key figure. Size, not weight or the brand color, sets it apart; tabular digits keep figures the same width. -->
     <Style x:Key="HeadlineTextStyle" TargetType="{x:Type TextBlock}">
         <Setter Property="FontSize" Value="{StaticResource FontSizeHeadline}" />
-        <Setter Property="FontWeight" Value="Bold" />
-        <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{StaticResource AppForegroundBrush}" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
     </Style>
 
     <!-- Page header: a light title. Put a <Bold> run inside for the brand-word-plus-light-word look. -->

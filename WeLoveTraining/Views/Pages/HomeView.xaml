@@ -13,13 +13,13 @@
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="{Binding WeekLabel}"
                                        Style="{StaticResource BodyTextStyle}"
-                                       FontWeight="SemiBold"
+                                       FontWeight="Medium"
                                        HorizontalAlignment="Right" />
 
                             <!-- The routine period's week (Training > Routines); hidden until there is a period. -->
                             <TextBlock Text="{Binding ProgramStatus}"
                                        Foreground="{DynamicResource MaterialDesign.Brush.Primary}"
-                                       FontWeight="SemiBold"
+                                       FontWeight="Medium"
                                        HorizontalAlignment="Right">
                                 <TextBlock.Style>
                                     <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource CaptionTextStyle}">
@@ -35,7 +35,7 @@
                     </controls:PageHeader.Actions>
                 </controls:PageHeader>
 
-                <!-- This week, from the check-in. The energy line is the last 8 weeks; the text above it says the same in words. -->
+                <!-- This week, from the check-in. Energy over 8 weeks is a row of the "How you felt" grid below. -->
                 <TextBlock Text="This week"
                            Style="{StaticResource SubtitleTextStyle}"
                            Margin="0,8,0,12" />
@@ -68,18 +68,7 @@
                     <controls:FeatureCard Icon="LightningBoltOutline"
                                           Title="Energy"
                                           Text="{Binding EnergyNote}">
-                        <StackPanel>
-                            <TextBlock Text="{Binding Energy}" Style="{StaticResource HeadlineTextStyle}" />
-
-                            <lvc:CartesianChart Series="{Binding EnergySeries}"
-                                                XAxes="{Binding EnergyXAxes}"
-                                                YAxes="{Binding EnergyYAxes}"
-                                                TooltipPosition="Hidden"
-                                                Height="64"
-                                                Margin="0,8,0,0"
-                                                IsHitTestVisible="False"
-                                                AutomationProperties.Name="Energy level over the last 8 weeks" />
-                        </StackPanel>
+                        <TextBlock Text="{Binding Energy}" Style="{StaticResource HeadlineTextStyle}" />
                     </controls:FeatureCard>
                 </UniformGrid>
 
@@ -214,13 +203,13 @@
                                       Focusable="False">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <DockPanel Margin="0,3">
+                                    <DockPanel Margin="0,2">
                                         <StackPanel Width="240"
                                                     DockPanel.Dock="Left"
                                                     VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Question}"
                                                        Style="{StaticResource BodyTextStyle}"
-                                                       FontWeight="SemiBold" />
+                                                       FontWeight="Medium" />
 
                                             <TextBlock Text="{Binding Scale}" Style="{StaticResource CaptionTextStyle}" />
                                         </StackPanel>
@@ -250,7 +239,7 @@
                                                         <TextBlock Text="{Binding Text}"
                                                                    HorizontalAlignment="Center"
                                                                    VerticalAlignment="Center"
-                                                                   FontWeight="SemiBold">
+                                                                   FontWeight="Medium">
                                                             <TextBlock.Style>
                                                                 <Style TargetType="{x:Type TextBlock}">
                                                                     <Setter Property="Foreground" Value="{StaticResource AppForegroundBrush}" />

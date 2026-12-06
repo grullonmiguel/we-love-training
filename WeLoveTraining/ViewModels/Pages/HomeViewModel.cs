@@ -17,7 +17,7 @@ using WeLoveTraining.ViewModels.Dialogs;
 namespace WeLoveTraining.ViewModels.Pages;
 
 /// <summary>
-/// Her week at a glance and her progress: this week's check-in, body weight and energy, then the weight trend chart, the
+/// Her week at a glance and her progress: this week's check-in, body weight and energy score, then the weight trend chart, the
 /// waist, hips and body fat charts and the grid of 1 to 5 answers over the last 8 weeks. Body fat is measured now and then, not
 /// weekly, so it is added here (and listed in a flyout, where a mistake can be deleted) rather than in the check-in.
 /// The Training tile counts this week's sessions; the Nutrition tile waits for Cronometer. Fresh on every visit, so the numbers include the latest
@@ -143,9 +143,6 @@ public sealed partial class HomeViewModel : PageViewModelBase
     [ObservableProperty]
     private string energyNote = "Rate your energy in the check-in.";
 
-    [ObservableProperty]
-    private ISeries[] energySeries = [];
-
     /// <summary>The grid's column headings, oldest week first ("Oct 5").</summary>
     [ObservableProperty]
     private IReadOnlyList<string> scoreWeeks = [];
@@ -174,12 +171,6 @@ public sealed partial class HomeViewModel : PageViewModelBase
     public Axis[] BodyFatXAxes { get; } = [new DateTimeAxis(TimeSpan.FromDays(30), date => date.ToString("MMM yyyy", CultureInfo.CurrentCulture))];
 
     public Axis[] BodyFatYAxes { get; } = [new Axis { Labeler = percent => $"{percent:0.#}%" }];
-
-    // The energy line shows only the shape: no axes, labels or tooltips.
-    public Axis[] EnergyXAxes { get; } = [new Axis { IsVisible = false }];
-
-    // Energy keeps the whole 1 to 5 range, so a one-point change doesn't look like a cliff.
-    public Axis[] EnergyYAxes { get; } = [new Axis { IsVisible = false, MinLimit = 1, MaxLimit = 5 }];
 
     public override void OnNavigatedTo()
     {
@@ -299,7 +290,6 @@ public sealed partial class HomeViewModel : PageViewModelBase
             {
                 Energy = $"{energy[^1].Score} of 5";
                 EnergyNote = $"Week of {energy[^1].Week:MMM d}" + (energy.Count > 1 ? $", average {energy.Average(e => e.Score):0.#} over {energy.Count} weeks" : string.Empty);
-                EnergySeries = Sparkline(energy.Select(e => At(e.Week, e.Score)));
             }
         }
         catch (Exception ex)
@@ -371,27 +361,4 @@ public sealed partial class HomeViewModel : PageViewModelBase
     }
 
     private static ObservablePoint At(DateOnly week, double value) => new(week.ToDateTime(TimeOnly.MinValue).Ticks, value);
-
-    private ISeries[] Sparkline(IEnumerable<ObservablePoint> points)
-    {
-        var values = points.ToList();
-        if (values.Count < 2)
-        {
-            return [];
-        }
-
-        var color = ThemeColor();
-        return
-        [
-            new LineSeries<ObservablePoint>
-            {
-                Values = values,
-                Stroke = new SolidColorPaint(color, 2.5f),
-                Fill = new SolidColorPaint(color.WithAlpha(28)),
-                GeometrySize = 0,
-                LineSmoothness = 0.3,
-                IsHoverable = false,
-            },
-        ];
-    }
 }
