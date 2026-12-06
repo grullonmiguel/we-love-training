@@ -14,4 +14,9 @@ public interface IHevyStore
 
     /// <summary>Every saved exercise, by title.</summary>
     IReadOnlyList<HevyExerciseTemplate> ExerciseTemplates();
+
+    /// <summary>When the last sync that finished started; null before the first one.</summary>
+    DateTimeOffset? LastSync();
+
+    void SetLastSync(DateTimeOffset startedAt);
 }

@@ -7,7 +7,29 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="{StaticResource PagePadding}">
-            <controls:PageHeader Title="{Binding Title}" Description="Strength, volume and consistency over the last 8 weeks." />
+            <controls:PageHeader Title="{Binding Title}" Description="Strength, volume and consistency over the last 8 weeks.">
+                <controls:PageHeader.Actions>
+                    <Button Style="{StaticResource SecondaryButtonStyle}"
+                            Command="{Binding SyncCommand}"
+                            AutomationProperties.Name="Sync workouts from Hevy">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="Sync"
+                                                     VerticalAlignment="Center"
+                                                     Margin="0,0,8,0" />
+
+                            <TextBlock Text="Sync with Hevy" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </controls:PageHeader.Actions>
+            </controls:PageHeader>
+
+            <!-- Last sync, progress while syncing, or why it stopped; read out as it changes. -->
+            <TextBlock Text="{Binding SyncStatus, NotifyOnTargetUpdated=True}"
+                       Style="{StaticResource CaptionTextStyle}"
+                       TextWrapping="Wrap"
+                       Margin="0,0,0,16"
+                       AutomationProperties.LiveSetting="Polite"
+                       TargetUpdated="OnLiveTextUpdated" />
 
             <!-- Until Hevy sync exists the workouts are made up; say so above everything else. -->
             <controls:MessageBanner Severity="Warning"

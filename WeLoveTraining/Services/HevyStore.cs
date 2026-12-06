@@ -78,6 +78,21 @@ public sealed class HevyStore(IDatabase database) : IHevyStore
             .ToList();
     }
 
+    public DateTimeOffset? LastSync()
+    {
+        using var connection = database.Open();
+        var text = connection.QuerySingleOrDefault<string>("SELECT synced_at FROM syncs WHERE source = 'hevy';");
+        return text is null ? null : DateTimeOffset.Parse(text, CultureInfo.InvariantCulture);
+    }
+
+    public void SetLastSync(DateTimeOffset startedAt)
+    {
+        using var connection = database.Open();
+        connection.Execute(
+            "INSERT INTO syncs (source, synced_at) VALUES ('hevy', @at) ON CONFLICT (source) DO UPDATE SET synced_at = excluded.synced_at;",
+            new { at = Utc(startedAt) });
+    }
+
     // Sortable text, so start_time ranges compare as strings.
     private static string Utc(DateTimeOffset time) => time.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
 }

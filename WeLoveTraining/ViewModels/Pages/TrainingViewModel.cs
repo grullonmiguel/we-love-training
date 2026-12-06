@@ -1,5 +1,6 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using LiveChartsCore;
 using LiveChartsCore.Defaults;
 using LiveChartsCore.SkiaSharpView;
@@ -26,12 +27,23 @@ public sealed partial class TrainingViewModel : PageViewModelBase
     private readonly ISettingsService _settings;
     private readonly IThemeService _theme;
     private readonly ISnackbarService _snackbar;
+    private readonly IHevySync _sync;
+    private readonly IHevyStore _hevy;
     private readonly ILogger<TrainingViewModel> _logger;
     private IReadOnlyList<Workout> _workouts = [];
 
-    public TrainingViewModel(ITrainingLog log, ISettingsService settings, IThemeService theme, ISnackbarService snackbar, ILogger<TrainingViewModel> logger)
+    public TrainingViewModel(
+        ITrainingLog log,
+        ISettingsService settings,
+        IThemeService theme,
+        ISnackbarService snackbar,
+        IHevySync sync,
+        IHevyStore hevy,
+        ILogger<TrainingViewModel> logger)
     {
         _log = log;
+        _sync = sync;
+        _hevy = hevy;
         _settings = settings;
         _theme = theme;
         _snackbar = snackbar;
@@ -44,6 +56,10 @@ public sealed partial class TrainingViewModel : PageViewModelBase
     public override bool KeepAlive => false;
 
     public bool IsSample => _log.IsSample;
+
+    /// <summary>When Hevy last synced, the sync's progress while it runs, or why it stopped.</summary>
+    [ObservableProperty]
+    private string? syncStatus;
 
     [ObservableProperty]
     private ISeries[] sessionsSeries = [];
@@ -100,6 +116,51 @@ public sealed partial class TrainingViewModel : PageViewModelBase
 
     public override void OnNavigatedTo() => _ = LoadAsync();
 
+    [RelayCommand]
+    private async Task SyncAsync()
+    {
+        // Progress reports arrive late on the UI thread; once the sync is over they would cover its result.
+        var finished = false;
+        var progress = new Progress<string>(text =>
+        {
+            if (!finished)
+            {
+                SyncStatus = text;
+            }
+        });
+        SyncStatus = "Connecting to Hevy…";
+        try
+        {
+            var result = await Task.Run(() => _sync.SyncAsync(progress));
+            finished = true;
+            var changes = result is { Saved: 0, Deleted: 0 }
+                ? "Up to date."
+                : $"{Count(result.Saved, "workout")} saved{(result.Deleted > 0 ? $", {Count(result.Deleted, "workout")} removed" : string.Empty)}.";
+            SyncStatus = $"{changes} {LastSyncText(_hevy.LastSync())}";
+        }
+        catch (HevyException ex)
+        {
+            finished = true;
+            _logger.LogWarning(ex, "Hevy sync failed");
+            SyncStatus = ex.Message;
+            return;
+        }
+        catch (Exception ex)
+        {
+            finished = true;
+            _logger.LogError(ex, "Hevy sync failed");
+            SyncStatus = "The sync stopped. What was already downloaded is saved; sync again to get the rest.";
+            return;
+        }
+
+        await LoadAsync();
+    }
+
+    private static string Count(int n, string noun) => n == 1 ? $"1 {noun}" : $"{n} {noun}s";
+
+    private static string LastSyncText(DateTimeOffset? last) =>
+        last is { } time ? $"Last synced {time.ToLocalTime():MMM d, h:mm tt}." : "Not synced with Hevy yet.";
+
     partial void OnSelectedExerciseChanged(string? value) => ShowStrength();
 
     private async Task LoadAsync()
@@ -109,7 +170,13 @@ public sealed partial class TrainingViewModel : PageViewModelBase
         var weeks = Weeks.Last(WeekCount, today, firstDay);
         try
         {
-            _workouts = await Task.Run(() => _log.Workouts(weeks[0], weeks[^1].AddDays(6)));
+            DateTimeOffset? lastSync = null;
+            _workouts = await Task.Run(() =>
+            {
+                lastSync = _hevy.LastSync();
+                return _log.Workouts(weeks[0], weeks[^1].AddDays(6));
+            });
+            SyncStatus ??= LastSyncText(lastSync);
         }
         catch (Exception ex)
         {

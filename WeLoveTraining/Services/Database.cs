@@ -89,6 +89,14 @@ public sealed class Database : IDatabase
             is_custom            INTEGER NOT NULL
         );
         """,
+
+        // 4: when each source last synced, in the database (not settings.json) so a restored backup and its data agree.
+        """
+        CREATE TABLE syncs (
+            source    TEXT PRIMARY KEY,
+            synced_at TEXT NOT NULL
+        );
+        """,
     ];
 
     private readonly ILogger<Database> _logger;
