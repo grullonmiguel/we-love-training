@@ -19,6 +19,7 @@ public sealed partial class SettingsViewModel : PageViewModelBase
     private readonly IFilePickerService _filePicker;
     private readonly IDialogService _dialogs;
     private readonly ISnackbarService _snackbar;
+    private readonly IHevyClient _hevy;
     private readonly ILogger<SettingsViewModel> _logger;
     private readonly bool _loaded;
 
@@ -30,6 +31,7 @@ public sealed partial class SettingsViewModel : PageViewModelBase
         IFilePickerService filePicker,
         IDialogService dialogs,
         ISnackbarService snackbar,
+        IHevyClient hevy,
         ILogger<SettingsViewModel> logger)
     {
         _theme = theme;
@@ -39,6 +41,7 @@ public sealed partial class SettingsViewModel : PageViewModelBase
         _filePicker = filePicker;
         _dialogs = dialogs;
         _snackbar = snackbar;
+        _hevy = hevy;
         _logger = logger;
         ColorOptions = AppDefaults.Palette.Select(entry => new ColorOption(entry)).ToList();
 
@@ -118,6 +121,10 @@ public sealed partial class SettingsViewModel : PageViewModelBase
     [ObservableProperty]
     private string hevyApiKey = string.Empty;
 
+    /// <summary>What the last Check said about the Hevy key; empty until she checks.</summary>
+    [ObservableProperty]
+    private string hevyStatus = string.Empty;
+
     public bool IsAiKeyNeeded => AiProvider == AiProvider.GeminiApi;
 
     // A change applies from today; earlier days keep the target they had.
@@ -140,7 +147,11 @@ public sealed partial class SettingsViewModel : PageViewModelBase
 
     partial void OnAiApiKeyChanged(string value) => SaveIfValid(value, nameof(AiApiKey), s => s.AiApiKeyProtected = Secrets.Protect(value.Trim()));
 
-    partial void OnHevyApiKeyChanged(string value) => SaveIfValid(value, nameof(HevyApiKey), s => s.HevyApiKeyProtected = Secrets.Protect(value.Trim()));
+    partial void OnHevyApiKeyChanged(string value)
+    {
+        HevyStatus = string.Empty; // the last result was about the old key
+        SaveIfValid(value, nameof(HevyApiKey), s => s.HevyApiKeyProtected = Secrets.Protect(value.Trim()));
+    }
 
     private void SaveIfValid(object? value, string propertyName, Action<AppSettings> apply)
     {
@@ -248,6 +259,24 @@ public sealed partial class SettingsViewModel : PageViewModelBase
         // Pages kept alive still show the old data: start the app again so everything reads the restored file.
         System.Diagnostics.Process.Start(Environment.ProcessPath!);
         System.Windows.Application.Current.Shutdown();
+    }
+
+    [RelayCommand]
+    private async Task CheckHevyAsync()
+    {
+        HevyStatus = "Checking…";
+        try
+        {
+            var user = await _hevy.GetUserAsync();
+            HevyStatus = user.IsPro
+                ? $"Connected. Hevy Pro is active{(user.WeightUnit is { } unit ? $", and you log weights in {unit}" : string.Empty)}."
+                : "The key works, but Hevy says Pro isn't active. Syncing workouts needs Hevy Pro.";
+        }
+        catch (HevyException ex)
+        {
+            _logger.LogWarning(ex, "Hevy key check failed");
+            HevyStatus = ex.Message;
+        }
     }
 
     [RelayCommand]

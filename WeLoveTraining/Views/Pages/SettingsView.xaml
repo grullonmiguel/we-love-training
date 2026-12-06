@@ -172,9 +172,28 @@
                 <controls:FeatureCard Icon="Dumbbell"
                                       Title="Hevy"
                                       Text="Hevy's API key.">
+                    <StackPanel>
                         <PasswordBox Style="{StaticResource OutlinedPasswordBoxStyle}"
                                      AutomationProperties.Name="Hevy API key"
                                      materialDesign:PasswordBoxAssist.Password="{Binding HevyApiKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <!-- Asks Hevy whether the key works and the account has Pro; the answer is read out when it arrives. -->
+                        <DockPanel Margin="0,12,0,0">
+                            <Button Style="{StaticResource SecondaryButtonStyle}"
+                                    Command="{Binding CheckHevyCommand}"
+                                    Content="Check"
+                                    DockPanel.Dock="Left"
+                                    AutomationProperties.Name="Check the Hevy key" />
+
+                            <TextBlock Text="{Binding HevyStatus, NotifyOnTargetUpdated=True}"
+                                       Style="{StaticResource CaptionTextStyle}"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center"
+                                       Margin="12,0,0,0"
+                                       AutomationProperties.LiveSetting="Polite"
+                                       TargetUpdated="OnLiveTextUpdated" />
+                        </DockPanel>
+                    </StackPanel>
                 </controls:FeatureCard>
             </UniformGrid>
 
