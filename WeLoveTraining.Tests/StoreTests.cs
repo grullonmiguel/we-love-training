@@ -107,4 +107,63 @@ public sealed class StoreTests : IDisposable
         Assert.Throws<InvalidDataException>(() => imports.SaveOriginal("cronometer", empty));
         Assert.Throws<InvalidDataException>(() => imports.SaveOriginal("cronometer", notCsv));
     }
+
+    [Fact]
+    public void Downloads_are_kept_once_by_content()
+    {
+        var imports = new ImportService(_database, Path.Combine(_folder, "imports"));
+
+        var first = imports.SaveDownload("hevy", "workouts-page-1.json", """{"page":1}""");
+        var again = imports.SaveDownload("hevy", "workouts-page-1.json", """{"page":1}""");
+        var changed = imports.SaveDownload("hevy", "workouts-page-1.json", """{"page":1,"x":2}""");
+
+        Assert.Null(first.AlreadyImportedAt);
+        Assert.Equal("""{"page":1}""", File.ReadAllText(Path.Combine(imports.ImportsFolder, first.StoredName)));
+        Assert.NotNull(again.AlreadyImportedAt);
+        Assert.Null(changed.AlreadyImportedAt);
+        Assert.Equal(2, Directory.GetFiles(imports.ImportsFolder).Length);
+    }
+
+    private static HevyWorkout Workout(string id, string title, params HevyExercise[] exercises) =>
+        new(id, title, "r1", new DateTimeOffset(2026, 12, 1, 7, 0, 0, TimeSpan.FromHours(-5)), new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.FromHours(-5)),
+            DateTimeOffset.UnixEpoch, exercises);
+
+    private static HevyExercise Exercise(string templateId, params double[] kgs) =>
+        new(templateId, templateId, null, null, null, kgs.Select(kg => new HevySet("normal", kg, 8, null, null, null)).ToList());
+
+    [Fact]
+    public void Hevy_workouts_replace_by_id_and_delete_with_their_sets()
+    {
+        var store = new HevyStore(_database);
+        store.SaveWorkouts([Workout("w1", "Lower", Exercise("SQ", 40, 42.5), Exercise("RDL", 30)), Workout("w2", "Upper", Exercise("BP", 20))]);
+
+        // A re-sync of w1 after she removed a set in Hevy: still one workout, now two sets.
+        store.SaveWorkouts([Workout("w1", "Lower A", Exercise("SQ", 45), Exercise("RDL", 30))]);
+
+        using var connection = _database.Open();
+        Assert.Equal(
+            [("w1", "Lower A", "2026-12-01T12:00:00Z"), ("w2", "Upper", "2026-12-01T12:00:00Z")],
+            Dapper.SqlMapper.Query<(string, string, string)>(connection, "SELECT id, title, start_time FROM hevy_workouts ORDER BY id;"));
+        Assert.Equal(
+            [("SQ", 45.0), ("RDL", 30.0)],
+            Dapper.SqlMapper.Query<(string, double)>(connection, "SELECT exercise_template_id, weight_kg FROM hevy_sets WHERE workout_id = 'w1' ORDER BY exercise_index, set_index;"));
+
+        store.DeleteWorkout("w1");
+        store.DeleteWorkout("unknown");
+
+        Assert.Equal(["w2"], Dapper.SqlMapper.Query<string>(connection, "SELECT DISTINCT workout_id FROM hevy_sets;"));
+        Assert.Equal(1L, Dapper.SqlMapper.ExecuteScalar<long>(connection, "SELECT count(*) FROM hevy_workouts;"));
+    }
+
+    [Fact]
+    public void Hevy_exercise_templates_replace_by_id()
+    {
+        var store = new HevyStore(_database);
+        store.SaveExerciseTemplates([new("SQ", "Squat", "weight_reps", "quadriceps", "barbell", false), new("C1", "Hip thrust (band)", "weight_reps", null, null, true)]);
+        store.SaveExerciseTemplates([new("C1", "Banded hip thrust", "weight_reps", "glutes", "other", true)]);
+
+        Assert.Equal(
+            [new HevyExerciseTemplate("C1", "Banded hip thrust", "weight_reps", "glutes", "other", true), new HevyExerciseTemplate("SQ", "Squat", "weight_reps", "quadriceps", "barbell", false)],
+            store.ExerciseTemplates());
+    }
 }

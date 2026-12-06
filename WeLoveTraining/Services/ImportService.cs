@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IO;
 using System.Security.Cryptography;
+using System.Text;
 using Dapper;
 using Microsoft.Data.Sqlite;
 using WeLoveTraining.Helpers;
@@ -42,12 +43,14 @@ public sealed class ImportService : IImportService
             throw new InvalidDataException(file.Length == 0 ? "This file is empty." : "This file is too large to be a Cronometer export.");
         }
 
-        string hash;
-        using (var stream = file.OpenRead())
-        {
-            hash = Convert.ToHexString(SHA256.HashData(stream));
-        }
+        return Keep(source, file.Name, File.ReadAllBytes(file.FullName));
+    }
 
+    public ImportResult SaveDownload(string source, string name, string text) => Keep(source, name, Encoding.UTF8.GetBytes(text));
+
+    private ImportResult Keep(string source, string originalName, byte[] content)
+    {
+        var hash = Convert.ToHexString(SHA256.HashData(content));
         using var connection = _database.Open();
         var earlier = connection.QuerySingleOrDefault<(string StoredName, string ImportedAt)>(
             "SELECT stored_name, imported_at FROM imports WHERE sha256 = @hash;", new { hash });
@@ -58,9 +61,12 @@ public sealed class ImportService : IImportService
 
         Directory.CreateDirectory(ImportsFolder);
         var now = DateTime.Now;
-        var storedName = $"{source}-{now:yyyyMMdd-HHmmssfff}-{file.Name}";
+        var storedName = $"{source}-{now:yyyyMMdd-HHmmssfff}-{originalName}";
         var target = Path.Combine(ImportsFolder, storedName);
-        File.Copy(file.FullName, target, overwrite: false);
+        using (var stream = new FileStream(target, FileMode.CreateNew))
+        {
+            stream.Write(content);
+        }
 
         try
         {
@@ -69,7 +75,7 @@ public sealed class ImportService : IImportService
                 INSERT INTO imports (source, original_name, stored_name, sha256, imported_at)
                 VALUES (@source, @originalName, @storedName, @hash, @now);
                 """,
-                new { source, originalName = file.Name, storedName, hash, now = now.ToString("o", CultureInfo.InvariantCulture) });
+                new { source, originalName, storedName, hash, now = now.ToString("o", CultureInfo.InvariantCulture) });
         }
         catch (SqliteException)
         {

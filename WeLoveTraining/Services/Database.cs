@@ -55,6 +55,40 @@ public sealed class Database : IDatabase
             imported_at   TEXT NOT NULL
         );
         """,
+
+        // 3: workouts synced from Hevy, keyed by Hevy's ids so a re-sync replaces instead of duplicating. Sets are one row
+        // each for chart queries; Hevy's downloads stay untouched in imports\. Times are UTC, weights kg as Hevy sends them.
+        """
+        CREATE TABLE hevy_workouts (
+            id         TEXT PRIMARY KEY,
+            routine_id TEXT NULL,
+            title      TEXT NOT NULL,
+            start_time TEXT NOT NULL,
+            end_time   TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX hevy_workouts_start_time ON hevy_workouts (start_time);
+        CREATE TABLE hevy_sets (
+            workout_id           TEXT NOT NULL REFERENCES hevy_workouts(id) ON DELETE CASCADE,
+            exercise_index       INTEGER NOT NULL,
+            set_index            INTEGER NOT NULL,
+            exercise_template_id TEXT NOT NULL,
+            title                TEXT NOT NULL,
+            set_type             TEXT NOT NULL,
+            weight_kg            REAL NULL,
+            reps                 REAL NULL,
+            rpe                  REAL NULL,
+            PRIMARY KEY (workout_id, exercise_index, set_index)
+        );
+        CREATE TABLE hevy_exercise_templates (
+            id                   TEXT PRIMARY KEY,
+            title                TEXT NOT NULL,
+            type                 TEXT NOT NULL,
+            primary_muscle_group TEXT NULL,
+            equipment            TEXT NULL,
+            is_custom            INTEGER NOT NULL
+        );
+        """,
     ];
 
     private readonly ILogger<Database> _logger;
