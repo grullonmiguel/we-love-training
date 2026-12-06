@@ -79,8 +79,15 @@
         </DataTemplate>
     </UserControl.Resources>
 
+    <!-- The past check-ins pane on the left pushes the form aside rather than covering it. -->
     <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
         <ScrollViewer x:Name="PageScroll"
+                      Grid.Column="1"
                       VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="{StaticResource PagePadding}">
@@ -97,9 +104,9 @@
                                            Foreground="{DynamicResource MaterialDesign.Brush.Primary}" />
                             </Border>
 
-                            <!-- Opens the past check-ins flyout. -->
+                            <!-- Opens the past check-ins pane. -->
                             <Button Style="{StaticResource TextButtonStyle}"
-                                    Command="{Binding HistoryFlyout.OpenCommand}"
+                                    Command="{Binding HistoryPane.OpenCommand}"
                                     FontWeight="SemiBold"
                                     ToolTip="Past check-ins"
                                     AutomationProperties.Name="{Binding WeekLabel}"
@@ -228,59 +235,120 @@
             </StackPanel>
         </ScrollViewer>
 
-        <!-- Earlier weeks, newest first, over the page. Open shows that week in the form, where it can be edited. -->
-        <controls:FlyoutPanel Title="{Binding HistoryFlyout.Title}"
-                              IsOpen="{Binding HistoryFlyout.IsOpen}"
-                              IsExpanded="{Binding HistoryFlyout.IsExpanded}"
-                              PreferredWidth="300">
-            <!-- On the primary color: text inherits the flyout's foreground, so no shared text styles (they set a dark one). -->
-            <Grid>
-                <TextBlock Text="No earlier check-ins yet. Each week you fill in is listed here."
+        <!-- Earlier weeks, newest first. Clicking a card opens that week in the form, where it can be edited; the open week is outlined. -->
+        <controls:SidePane Grid.Column="0"
+                           ExpandedWidth="300"
+                           IsOpen="{Binding HistoryPane.IsOpen}"
+                           IsExpanded="{Binding HistoryPane.IsExpanded}">
+            <DockPanel>
+                <!-- Header: title and count, then search and collapse. -->
+                <Grid DockPanel.Dock="Top"
+                      Margin="16,12,8,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding HistoryPane.Title}"
+                                   Style="{StaticResource SubtitleTextStyle}"
+                                   FontWeight="SemiBold" />
+
+                        <TextBlock Text="{Binding HistoryPane.Subtitle}" Style="{StaticResource CaptionTextStyle}" />
+                    </StackPanel>
+
+                    <!-- Opens the search box; in the primary color while it is open, and then it closes it (and clears the search). -->
+                    <Button Grid.Column="1"
+                            Command="{Binding ToggleHistorySearchCommand}"
+                            Width="32"
+                            Height="32"
+                            Padding="0"
+                            AutomationProperties.Name="Search past check-ins">
+                        <Button.Style>
+                            <Style TargetType="{x:Type Button}" BasedOn="{StaticResource MaterialDesignIconButton}">
+                                <Setter Property="Foreground" Value="{StaticResource AppForegroundBrush}" />
+                                <Setter Property="ToolTip" Value="Search past check-ins" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsHistorySearchOpen}" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Primary}" />
+                                        <Setter Property="ToolTip" Value="Close the search box" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+
+                        <materialDesign:PackIcon Kind="Magnify"
+                                                 Width="20"
+                                                 Height="20" />
+                    </Button>
+
+                    <Button Grid.Column="2"
+                            Command="{Binding HistoryPane.ToggleCommand}"
+                            Width="32"
+                            Height="32"
+                            Padding="0"
+                            Style="{StaticResource MaterialDesignIconButton}"
+                            Foreground="{StaticResource AppForegroundBrush}"
+                            ToolTip="Collapse"
+                            AutomationProperties.Name="Collapse past check-ins">
+                        <materialDesign:PackIcon Kind="ChevronDoubleLeft"
+                                                 Width="20"
+                                                 Height="20" />
+                    </Button>
+                </Grid>
+
+                <Border DockPanel.Dock="Top" Style="{StaticResource PaneDividerStyle}" />
+
+                <!-- Search, hidden until the magnifying glass opens it (slides in). -->
+                <controls:RevealPanel DockPanel.Dock="Top" IsExpanded="{Binding IsHistorySearchOpen, Mode=OneWay}">
+                    <TextBox Margin="16,14,16,2"
+                             Text="{Binding HistoryFilter, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{StaticResource PaneSearchBoxStyle}"
+                             materialDesign:HintAssist.Hint="Filter by date, weight or status"
+                             IsVisibleChanged="OnHistorySearchVisibleChanged"
+                             AutomationProperties.Name="Search past check-ins box" />
+                </controls:RevealPanel>
+
+                <TextBlock DockPanel.Dock="Top"
+                           Text="{Binding HistoryEmptyText}"
                            TextWrapping="Wrap"
-                           Margin="0,8">
+                           Margin="16,14,16,0">
                     <TextBlock.Style>
-                        <Style TargetType="{x:Type TextBlock}">
-                            <Setter Property="Visibility" Value="Collapsed" />
+                        <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource CaptionTextStyle}">
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding History.Count}" Value="0">
-                                    <Setter Property="Visibility" Value="Visible" />
+                                <DataTrigger Binding="{Binding HistoryEmptyText}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
                     </TextBlock.Style>
                 </TextBlock>
 
-                <!-- Each row is a flat button: clicking it opens that week in the form. -->
-                <ItemsControl ItemsSource="{Binding History}"
-                              Focusable="False">
-                    <ItemsControl.ItemTemplate>
+                <!-- The selection follows the week in the form (one-way); picking a card opens its week. -->
+                <ListBox ItemsSource="{Binding History}"
+                         SelectedValuePath="WeekStart"
+                         SelectedValue="{Binding WeekStart, Mode=OneWay}"
+                         Style="{StaticResource PaneListBoxStyle}"
+                         Padding="0,6"
+                         SelectionChanged="OnHistorySelectionChanged"
+                         AutomationProperties.Name="Past check-ins">
+                    <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <Button Style="{StaticResource MaterialDesignFlatButton}"
-                                    Foreground="{DynamicResource MaterialDesign.Brush.Primary.Foreground}"
-                                    Height="Auto"
-                                    Padding="8,6"
-                                    HorizontalContentAlignment="Stretch"
-                                    Command="{Binding DataContext.OpenWeekCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                    CommandParameter="{Binding WeekStart}"
-                                    Click="OnOpenWeekClick"
-                                    AutomationProperties.Name="{Binding WeekLabel, StringFormat=Open {0}}">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding WeekLabel}"
-                                               FontWeight="SemiBold" />
+                            <StackPanel Margin="14,10"
+                                        AutomationProperties.Name="{Binding WeekLabel}">
+                                <TextBlock Text="{Binding WeekLabel}" Style="{StaticResource ItemTitleTextStyle}" />
 
-                                    <TextBlock FontSize="{StaticResource FontSizeCaption}"
-                                               FontWeight="Normal"
-                                               Opacity="0.8">
-                                        <Run Text="{Binding WeightLabel, Mode=OneWay}" />
-                                        <Run Text="·" />
-                                        <Run Text="{Binding StatusLabel, Mode=OneWay}" />
-                                    </TextBlock>
-                                </StackPanel>
-                            </Button>
+                                <TextBlock Style="{StaticResource CaptionTextStyle}">
+                                    <Run Text="{Binding WeightLabel, Mode=OneWay}" />
+                                    <Run Text="·" />
+                                    <Run Text="{Binding StatusLabel, Mode=OneWay}" />
+                                </TextBlock>
+                            </StackPanel>
                         </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </Grid>
-        </controls:FlyoutPanel>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </controls:SidePane>
     </Grid>
 </UserControl>

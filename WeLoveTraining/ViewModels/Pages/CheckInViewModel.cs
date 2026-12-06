@@ -24,7 +24,7 @@ public sealed record CheckInGroup(string Name, IReadOnlyList<CheckInAnswerViewMo
 public sealed record PastCheckIn(DateOnly WeekStart, string WeekLabel, string WeightLabel, string StatusLabel);
 
 /// <summary>
-/// This week's check-in form, with the earlier weeks in a flyout; opening one shows it in the same form for editing. Every valid answer is saved as she types, so a draft survives closing the app;
+/// This week's check-in form, with the earlier weeks in a side pane that pushes the form aside; opening one shows it in the same form for editing. Every valid answer is saved as she types, so a draft survives closing the app;
 /// Submit marks the week as done. Keep-alive (the default), so moving to another page loses nothing either.
 /// The page shows at once; the saved answers are read in the background and the cards are added one by one after.
 /// </summary>
@@ -64,11 +64,27 @@ public sealed partial class CheckInViewModel : PageViewModelBase
 
     public ObservableCollection<CheckInGroup> Groups { get; } = [];
 
-    /// <summary>Every saved week except the current one, newest first.</summary>
+    // Every saved week except the current one, newest first; History shows the ones matching HistoryFilter.
+    private IReadOnlyList<PastCheckIn> _past = [];
+
+    /// <summary>The earlier weeks that match <see cref="HistoryFilter"/>, newest first.</summary>
     public ObservableCollection<PastCheckIn> History { get; } = [];
 
-    /// <summary>The flyout listing <see cref="History"/>, opened from the week label in the header.</summary>
-    public FlyoutViewModel HistoryFlyout { get; } = new() { Title = "Past check-ins" };
+    /// <summary>The side pane listing <see cref="History"/>, opened from the week label in the header.</summary>
+    public FlyoutViewModel HistoryPane { get; } = new() { Title = "Past check-ins" };
+
+    /// <summary>Whether the search box in the pane is showing.</summary>
+    [ObservableProperty]
+    private bool isHistorySearchOpen;
+
+    /// <summary>Keeps the weeks whose date, weight or status contains this text.</summary>
+    [ObservableProperty]
+    private string historyFilter = string.Empty;
+
+    /// <summary>Shown in the pane when no week is listed; null when some are.</summary>
+    public string? HistoryEmptyText => History.Count > 0 ? null
+        : _past.Count == 0 ? "No earlier check-ins yet. Each week you fill in is listed here."
+        : "No weeks match the search.";
 
     public string WeekLabel => $"Week of {LongWeek(WeekStart)}";
 
@@ -88,11 +104,20 @@ public sealed partial class CheckInViewModel : PageViewModelBase
     }
 
     [RelayCommand(CanExecute = nameof(IsLoaded))]
-    private Task OpenWeekAsync(DateOnly week)
+    private Task OpenWeekAsync(DateOnly week) => LoadAsync(week);
+
+    /// <summary>The magnifying glass: opens the search box, or closes it and clears the search (a hidden filter would only confuse).</summary>
+    [RelayCommand]
+    private void ToggleHistorySearch()
     {
-        HistoryFlyout.Close();
-        return LoadAsync(week);
+        IsHistorySearchOpen = !IsHistorySearchOpen;
+        if (!IsHistorySearchOpen)
+        {
+            HistoryFilter = string.Empty;
+        }
     }
+
+    partial void OnHistoryFilterChanged(string value) => ApplyHistoryFilter();
 
     [RelayCommand(CanExecute = nameof(IsLoaded))]
     private Task OpenThisWeekAsync() => LoadAsync(CurrentWeekStart());
@@ -158,15 +183,30 @@ public sealed partial class CheckInViewModel : PageViewModelBase
     private void ShowHistory(IReadOnlyList<CheckInSummary> saved)
     {
         var current = CurrentWeekStart();
-        History.Clear();
-        foreach (var item in saved.Where(s => s.WeekStart != current))
+        _past = saved.Where(s => s.WeekStart != current).Select(item =>
         {
             var weight = double.TryParse(item.BodyWeight, NumberStyles.Float, CultureInfo.InvariantCulture, out var lbs)
                 ? $"{lbs.ToString("0.#", CultureInfo.CurrentCulture)} lbs"
                 : "No weight";
             var status = item.SubmittedAt is { } at ? $"Submitted {at:MMM d}" : "Not submitted";
-            History.Add(new PastCheckIn(item.WeekStart, $"Week of {LongWeek(item.WeekStart)}", weight, status));
+            return new PastCheckIn(item.WeekStart, $"Week of {LongWeek(item.WeekStart)}", weight, status);
+        }).ToList();
+        ApplyHistoryFilter();
+    }
+
+    private void ApplyHistoryFilter()
+    {
+        var text = HistoryFilter.Trim();
+        History.Clear();
+        foreach (var week in _past.Where(w => text.Length == 0
+            || $"{w.WeekLabel} {w.WeightLabel} {w.StatusLabel}".Contains(text, StringComparison.CurrentCultureIgnoreCase)))
+        {
+            History.Add(week);
         }
+
+        var weeks = _past.Count == 1 ? "1 week" : $"{_past.Count} weeks";
+        HistoryPane.Subtitle = History.Count == _past.Count ? weeks : $"{History.Count} of {weeks} shown";
+        OnPropertyChanged(nameof(HistoryEmptyText));
     }
 
     // The year only when it is not this year's.
