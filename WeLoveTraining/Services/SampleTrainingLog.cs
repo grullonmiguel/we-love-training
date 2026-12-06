@@ -5,7 +5,7 @@ namespace WeLoveTraining.Services;
 /// <summary>
 /// Made-up workouts so the Training page can be laid out before Hevy sync exists: Monday, Wednesday and Friday, lower and
 /// upper body in turn, weights creeping up week by week to this week, and now and then a missed session. Seeded by the day,
-/// so the page doesn't change between visits. Replace with the Hevy log in ServiceCollectionExtensions.
+/// so the page doesn't change between visits. Register it instead of HevyTrainingLog to see the layout without Hevy Pro.
 /// </summary>
 public sealed class SampleTrainingLog : ITrainingLog
 {

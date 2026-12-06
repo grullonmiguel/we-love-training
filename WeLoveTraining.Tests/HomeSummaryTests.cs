@@ -52,4 +52,14 @@ public class HomeSummaryTests
         Assert.Equal("up 1.2 lbs since Nov 16", WeightTrend.ChangeSince(before, before with { Lbs = 148.2 }));
         Assert.Equal("no change since Nov 16", WeightTrend.ChangeSince(before, before));
     }
+
+    [Fact]
+    public void TrainingNote_says_how_far_from_the_target()
+    {
+        var synced = DateTimeOffset.UnixEpoch;
+        Assert.Equal("Sample workouts until Hevy is connected.", HomeSummary.TrainingNote(2, 3, isSample: true, lastSync: null));
+        Assert.Equal("Sync with Hevy on the Training page to see your workouts.", HomeSummary.TrainingNote(0, 3, isSample: false, lastSync: null));
+        Assert.Equal("1 more to reach your target of 3 this week.", HomeSummary.TrainingNote(2, 3, isSample: false, synced));
+        Assert.Equal("Strength-day target reached this week.", HomeSummary.TrainingNote(4, 3, isSample: false, synced));
+    }
 }

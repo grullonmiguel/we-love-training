@@ -20,7 +20,7 @@ namespace WeLoveTraining.ViewModels.Pages;
 /// Her week at a glance and her progress: this week's check-in, body weight and energy, then the weight trend chart, the
 /// waist, hips and body fat charts and the grid of 1 to 5 answers over the last 8 weeks. Body fat is measured now and then, not
 /// weekly, so it is added here (and listed in a flyout, where a mistake can be deleted) rather than in the check-in.
-/// Training and Nutrition tiles wait for Hevy and Cronometer. Fresh on every visit, so the numbers include the latest
+/// The Training tile counts this week's sessions; the Nutrition tile waits for Cronometer. Fresh on every visit, so the numbers include the latest
 /// check-in; the page shows at once and the numbers fill in from the background.
 /// </summary>
 public sealed partial class HomeViewModel : PageViewModelBase
@@ -29,6 +29,8 @@ public sealed partial class HomeViewModel : PageViewModelBase
 
     private readonly ICheckInStore _store;
     private readonly IBodyFatStore _bodyFat;
+    private readonly ITrainingLog _training;
+    private readonly IHevyStore _hevy;
     private readonly IDialogService _dialogs;
     private readonly INavigationService _navigation;
     private readonly IThemeService _theme;
@@ -39,6 +41,8 @@ public sealed partial class HomeViewModel : PageViewModelBase
     public HomeViewModel(
         ICheckInStore store,
         IBodyFatStore bodyFat,
+        ITrainingLog training,
+        IHevyStore hevy,
         IDialogService dialogs,
         INavigationService navigation,
         IThemeService theme,
@@ -48,6 +52,8 @@ public sealed partial class HomeViewModel : PageViewModelBase
     {
         _store = store;
         _bodyFat = bodyFat;
+        _training = training;
+        _hevy = hevy;
         _dialogs = dialogs;
         _navigation = navigation;
         _theme = theme;
@@ -68,6 +74,13 @@ public sealed partial class HomeViewModel : PageViewModelBase
 
     [ObservableProperty]
     private string checkInStatus = string.Empty;
+
+    /// <summary>"2 of 3": this week's sessions against her strength-day target.</summary>
+    [ObservableProperty]
+    private string trainingSessions = string.Empty;
+
+    [ObservableProperty]
+    private string trainingNote = string.Empty;
 
     [ObservableProperty]
     private string weight = "No weight yet";
@@ -240,20 +253,28 @@ public sealed partial class HomeViewModel : PageViewModelBase
         var week = Weeks.Current(_settings.Current.WeekStartDay);
         try
         {
-            var (thisWeek, weights, waist, hips, scales) = await Task.Run(() =>
+            var firstDay = _settings.Current.WeekStartDay;
+            var (thisWeek, weights, waist, hips, scales, workouts, lastSync) = await Task.Run(() =>
                 (_store.Get(week),
                  WeightTrend.Build(_store.List()),
                  WeightTrend.Build(_store.AnswerHistory("waist")),
                  WeightTrend.Build(_store.AnswerHistory("hips")),
                  CheckInQuestions.All
                      .Where(q => q.Kind == AnswerKind.Scale)
-                     .ToDictionary(q => q.Key, q => _store.AnswerHistory(q.Key))));
+                     .ToDictionary(q => q.Key, q => _store.AnswerHistory(q.Key)),
+                 _training.Workouts(week, week.AddDays(6)),
+                 _hevy.LastSync()));
             var energy = HomeSummary.RecentScores(scales["energy"], TrendWeeks);
             var (scoreWeeks, scoreRows) = ScoreGrid.Build(scales, TrendWeeks);
             ScoreWeeks = scoreWeeks.Select(w => w.ToString("MMM d", CultureInfo.CurrentCulture)).ToList();
             ScoreRows = scoreRows;
 
             CheckInStatus = HomeSummary.CheckInStatus(thisWeek);
+
+            var target = _settings.Current.StrengthDaysPerWeek;
+            var sessions = TrainingStats.SessionsPerWeek(workouts, [week], firstDay)[0];
+            TrainingSessions = $"{sessions} of {target}";
+            TrainingNote = HomeSummary.TrainingNote(sessions, target, _training.IsSample, lastSync);
 
             if (weights.Count > 0)
             {

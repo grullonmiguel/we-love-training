@@ -9,6 +9,7 @@ using LiveChartsCore.SkiaSharpView.Painting.Effects;
 using Microsoft.Extensions.Logging;
 using SkiaSharp;
 using WeLoveTraining.Helpers;
+using WeLoveTraining.Services;
 using WeLoveTraining.Services.Interfaces;
 
 namespace WeLoveTraining.ViewModels.Pages;
@@ -17,7 +18,7 @@ namespace WeLoveTraining.ViewModels.Pages;
 /// Strength and consistency over the last 8 weeks: sessions per week against her target, the top weight of the exercise she
 /// picks (with the program's week types shaded behind it), the gain per exercise from its first to its latest week, weekly
 /// volume by muscle group, and a calendar of the days she trained. The workouts come from <see cref="ITrainingLog"/>, which
-/// is sample data until Hevy sync exists; the page says so. Fresh on every visit.
+/// is synced from Hevy (or sample data, which the page says, when <see cref="SampleTrainingLog"/> is registered). Fresh on every visit.
 /// </summary>
 public sealed partial class TrainingViewModel : PageViewModelBase
 {

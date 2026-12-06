@@ -32,8 +32,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IHevyStore, HevyStore>();
         services.AddSingleton<IHevySync, HevySync>();
 
-        // Training and nutrition data. Sample data until Hevy sync and the Cronometer parser exist; swap these two lines then.
-        services.AddSingleton<ITrainingLog, SampleTrainingLog>();
+        // Training from Hevy sync; nutrition is sample data until the Cronometer parser exists (swap that line then).
+        services.AddSingleton<ITrainingLog, HevyTrainingLog>();
         services.AddSingleton<INutritionLog, SampleNutritionLog>();
 
         // Shell.

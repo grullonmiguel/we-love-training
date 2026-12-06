@@ -273,7 +273,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Training and Nutrition: placeholders until Hevy sync and the Cronometer import exist. -->
+                <!-- Training: this week's sessions from Hevy. Nutrition: a placeholder until the Cronometer import reads rows. -->
                 <TextBlock Text="Training and food"
                            Style="{StaticResource SubtitleTextStyle}"
                            Margin="0,8,0,12" />
@@ -282,7 +282,11 @@
                              Margin="0,0,-16,0">
                     <controls:FeatureCard Icon="Dumbbell"
                                           Title="Training"
-                                          Text="Coming soon: this week's workouts from Hevy against your strength-day target." />
+                                          Text="{Binding TrainingNote}">
+                        <TextBlock Text="{Binding TrainingSessions}"
+                                   Style="{StaticResource HeadlineTextStyle}"
+                                   AutomationProperties.Name="{Binding TrainingSessions, StringFormat='Sessions this week: {0}'}" />
+                    </controls:FeatureCard>
 
                     <controls:FeatureCard Icon="FoodAppleOutline"
                                           Title="Nutrition"

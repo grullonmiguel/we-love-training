@@ -156,4 +156,42 @@ public sealed class HevySyncTests : IDisposable
         Assert.Equal(new HevySyncResult(0, 0), await _sync.SyncAsync(cancellationToken: TestContext.Current.CancellationToken));
         Assert.NotNull(_store.LastSync());
     }
+
+    [Fact]
+    public void The_training_log_reads_synced_sets_in_lbs_on_her_local_day()
+    {
+        // 11:30 pm her time on Dec 1, which is already Dec 2 in UTC west of Greenwich.
+        var lateEvening = new DateTimeOffset(new DateTime(2026, 12, 1, 23, 30, 0, DateTimeKind.Local));
+        HevySet Set(string type, double? kg, double? reps) => new(type, kg, reps, null, null, null);
+        _store.SaveExerciseTemplates([new("HT", "Hip Thrust (Barbell)", "weight_reps", "glutes", "barbell", false)]);
+        _store.SaveWorkouts(
+        [
+            new("w1", "Lower", null, lateEvening, lateEvening.AddHours(1), lateEvening,
+            [
+                new("Hip Thrust (Barbell)", "HT", null, null, null, [Set("warmup", 20, 10), Set("normal", 61.235, 8), Set("failure", 61.235, 6)]),
+                new("Custom lunge", "C9", null, null, null, [Set("normal", 10, 12)]),
+                new("Plank", "PL", null, null, null, [Set("normal", null, null)]),
+            ]),
+            new("w2", "Walk", null, lateEvening.AddDays(1), lateEvening.AddDays(1), lateEvening, [new("Plank", "PL", null, null, null, [Set("normal", null, null)])]),
+        ]);
+        var log = new HevyTrainingLog(_database);
+
+        var workout = Assert.Single(log.Workouts(new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 1)));
+
+        Assert.Equal(new DateOnly(2026, 12, 1), workout.Date);
+        Assert.Equal(
+            [new WorkoutSet("Hip Thrust (Barbell)", "Glutes", 135, 8), new WorkoutSet("Hip Thrust (Barbell)", "Glutes", 135, 6), new WorkoutSet("Custom lunge", "Other", 22, 12)],
+            workout.Sets);
+
+        // A session with no weighted sets still counts as a session.
+        var walk = Assert.Single(log.Workouts(new DateOnly(2026, 12, 2), new DateOnly(2026, 12, 2)));
+        Assert.Empty(walk.Sets);
+        Assert.False(log.IsSample);
+    }
+
+    [Theory]
+    [InlineData("lower_back", "Lower back")]
+    [InlineData("glutes", "Glutes")]
+    [InlineData(null, "Other")]
+    public void Muscle_groups_read_as_words(string? hevy, string shown) => Assert.Equal(shown, HevyTrainingLog.MuscleGroup(hevy));
 }

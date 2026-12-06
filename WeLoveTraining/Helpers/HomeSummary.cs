@@ -19,6 +19,15 @@ public static class HomeSummary
         return answered == 0 ? "Not started yet" : $"{answered} of {CheckInQuestions.All.Count} answered";
     }
 
+    /// <summary>Under this week's session count: how far from her strength-day target, or how to get workouts in.</summary>
+    public static string TrainingNote(int sessions, int target, bool isSample, DateTimeOffset? lastSync) => (isSample, lastSync) switch
+    {
+        (true, _) => "Sample workouts until Hevy is connected.",
+        (false, null) => "Sync with Hevy on the Training page to see your workouts.",
+        _ when sessions >= target => "Strength-day target reached this week.",
+        _ => $"{target - sessions} more to reach your target of {target} this week.",
+    };
+
     /// <summary>The latest weeks' 1 to 5 answers, oldest first; stored values that are not 1 to 5 are left out.</summary>
     public static IReadOnlyList<(DateOnly Week, int Score)> RecentScores(IEnumerable<(DateOnly WeekStart, string Value)> history, int weeks) =>
         history
