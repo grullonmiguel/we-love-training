@@ -24,7 +24,7 @@ public sealed record CalendarDay(DateOnly Date, bool Trained, bool IsFuture)
 /// <summary>One week of the consistency calendar: its label and a day per column.</summary>
 public sealed record CalendarWeek(string Label, IReadOnlyList<CalendarDay> Days);
 
-/// <summary>The Training page's numbers, from logged workouts. Weeks start on her check-in day.</summary>
+/// <summary>The Training page's numbers, from logged workouts. Weeks start on the day set in Settings.</summary>
 public static class TrainingStats
 {
     /// <summary>Sessions in each of <paramref name="weeks"/> (week starts, oldest first).</summary>

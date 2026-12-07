@@ -41,7 +41,7 @@ public sealed partial class BodyFatDialogViewModel : DialogViewModelBase<BodyFat
             return;
         }
 
-        // Typed in her own number format, the same as the check-in's number answers.
+        // Typed in her own number format, the same as the Log page's numbers.
         if (!double.TryParse(Percent.Trim().TrimEnd('%'), NumberStyles.Float, CultureInfo.CurrentCulture, out var value)
             || value < BodyFat.MinPercent || value > BodyFat.MaxPercent)
         {

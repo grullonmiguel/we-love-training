@@ -23,7 +23,7 @@ public sealed class AppSettings
 
     public int StrengthDaysPerWeek { get; set; } = 3;
 
-    /// <summary>The day her check-in week starts. Check-ins are stored by that day, so changing it starts a new week.</summary>
+    /// <summary>The day her week starts, for weekly averages and the coach summary.</summary>
     public DayOfWeek WeekStartDay { get; set; } = DayOfWeek.Monday;
 
     /// <summary>Older settings files only: the program's first day, moved to the database as a routine period (<see cref="Services.RoutineStore"/>).</summary>

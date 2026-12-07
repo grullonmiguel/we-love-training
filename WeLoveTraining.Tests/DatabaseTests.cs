@@ -1,5 +1,6 @@
 using Dapper;
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Logging.Abstractions;
 using WeLoveTraining.Services;
 
 namespace WeLoveTraining.Tests;
@@ -13,6 +14,29 @@ public class DatabaseTests
         connection.Open();
         connection.Execute(sql);
         return path;
+    }
+
+    [Fact]
+    public void Weekly_answers_move_to_the_log_with_water_in_glasses()
+    {
+        var path = NewFile(
+            """
+            CREATE TABLE check_ins (id INTEGER PRIMARY KEY, week_start TEXT);
+            CREATE TABLE check_in_answers (check_in_id INTEGER, question_key TEXT, value TEXT);
+            INSERT INTO check_ins VALUES (1, '2026-11-30');
+            INSERT INTO check_in_answers VALUES (1, 'body_weight', '146.5'), (1, 'water', '2'), (1, 'waist', NULL), (1, 'energy', '4');
+            PRAGMA user_version = 5;
+            """);
+
+        using (var connection = new Database(NullLogger<Database>.Instance, path).Open())
+        {
+            Assert.Equal(
+                [("body_weight", "2026-11-30", "146.5"), ("water", "2026-11-30", "8")],
+                connection.Query<(string, string, string)>("SELECT key, measured_on, value FROM measurements ORDER BY key;"));
+        }
+
+        SqliteConnection.ClearAllPools();
+        File.Delete(path);
     }
 
     [Fact]

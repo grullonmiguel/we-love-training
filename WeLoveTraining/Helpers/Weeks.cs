@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace WeLoveTraining.Helpers;
 
-/// <summary>Check-in weeks and the training program's week, from the start day and program set in Settings.</summary>
+/// <summary>Her weeks and the training program's week, from the start day and program set in Settings.</summary>
 public static class Weeks
 {
     /// <summary>The day that starts the week holding <paramref name="date"/>.</summary>

@@ -22,7 +22,7 @@ public sealed partial class ShellViewModel : ObservableObject
         NavigationItems =
         [
             new NavigationItem("Home", PackIconKind.HomeOutline, typeof(HomeViewModel)),
-            new NavigationItem("Check-in", PackIconKind.ClipboardCheckOutline, typeof(CheckInViewModel)),
+            new NavigationItem("Log", PackIconKind.NotebookEditOutline, typeof(LogViewModel)),
             new NavigationItem("Training", PackIconKind.Dumbbell, typeof(TrainingViewModel)),
             new NavigationItem("Nutrition", PackIconKind.FoodAppleOutline, typeof(NutritionViewModel)),
             new NavigationItem("Coach", PackIconKind.WhistleOutline, typeof(CoachViewModel)),

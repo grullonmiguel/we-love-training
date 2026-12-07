@@ -15,8 +15,8 @@
     <DataTemplate DataType="{x:Type pages:HomeViewModel}">
         <pageViews:HomeView />
     </DataTemplate>
-    <DataTemplate DataType="{x:Type pages:CheckInViewModel}">
-        <pageViews:CheckInView />
+    <DataTemplate DataType="{x:Type pages:LogViewModel}">
+        <pageViews:LogView />
     </DataTemplate>
     <DataTemplate DataType="{x:Type pages:TrainingViewModel}">
         <pageViews:TrainingView />

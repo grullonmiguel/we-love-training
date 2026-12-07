@@ -10,6 +10,7 @@ using LiveChartsCore.SkiaSharpView.Painting.Effects;
 using Microsoft.Extensions.Logging;
 using SkiaSharp;
 using WeLoveTraining.Helpers;
+using WeLoveTraining.Models;
 using WeLoveTraining.Services.Interfaces;
 
 namespace WeLoveTraining.ViewModels.Pages;
@@ -26,7 +27,7 @@ public sealed partial class NutritionViewModel : PageViewModelBase
 
     private readonly INutritionLog _log;
     private readonly ITargetStore _targets;
-    private readonly ICheckInStore _checkIns;
+    private readonly IMeasurementStore _measurements;
     private readonly IImportService _imports;
     private readonly IFilePickerService _filePicker;
     private readonly IDialogService _dialogs;
@@ -38,7 +39,7 @@ public sealed partial class NutritionViewModel : PageViewModelBase
     public NutritionViewModel(
         INutritionLog log,
         ITargetStore targets,
-        ICheckInStore checkIns,
+        IMeasurementStore measurements,
         IImportService imports,
         IFilePickerService filePicker,
         IDialogService dialogs,
@@ -49,7 +50,7 @@ public sealed partial class NutritionViewModel : PageViewModelBase
     {
         _log = log;
         _targets = targets;
-        _checkIns = checkIns;
+        _measurements = measurements;
         _imports = imports;
         _filePicker = filePicker;
         _dialogs = dialogs;
@@ -78,7 +79,7 @@ public sealed partial class NutritionViewModel : PageViewModelBase
     [ObservableProperty]
     private string? proteinSummary;
 
-    /// <summary>Body weight from her check-ins, drawn under the calories on the same days.</summary>
+    /// <summary>Weekly average body weight, drawn under the calories on the same days.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasWeight))]
     private ISeries[] weightSeries = [];
@@ -176,7 +177,7 @@ public sealed partial class NutritionViewModel : PageViewModelBase
                 (_log.Days(from, to),
                  _targets.History(TargetKind.Calories),
                  _targets.History(TargetKind.Protein),
-                 WeightTrend.Build(_checkIns.List())));
+                 WeightTrend.Build(_measurements.History(Metrics.BodyWeightKey), firstDay)));
         }
         catch (Exception ex)
         {

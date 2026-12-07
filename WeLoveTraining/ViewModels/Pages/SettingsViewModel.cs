@@ -230,7 +230,7 @@ public sealed partial class SettingsViewModel : PageViewModelBase
 
         if (!await _dialogs.ConfirmAsync(
                 "Restore this backup?",
-                "Your current check-ins and other data are replaced by the backup's. A copy of them is kept as "
+                "Your current log and other data are replaced by the backup's. A copy of them is kept as "
                 + "training.before-restore.db in the app's data folder. The app restarts when it's done.",
                 "Restore"))
         {

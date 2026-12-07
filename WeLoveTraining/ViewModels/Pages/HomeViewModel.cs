@@ -17,36 +17,34 @@ using WeLoveTraining.ViewModels.Dialogs;
 namespace WeLoveTraining.ViewModels.Pages;
 
 /// <summary>
-/// Her week at a glance and her progress: this week's check-in, body weight and body fat, then one Trends card with a tab
-/// each for weight, body fat, waist and hips. Body fat is measured now and then, not
-/// weekly, so it is added here (and listed in a flyout, where a mistake can be deleted) rather than in the check-in.
+/// Her week at a glance and her progress: body weight and body fat, then one Trends card with a tab each for weight, body
+/// fat, waist and hips (hips only once one is logged). Weight, waist and hips are logged on the Log page and shown as weekly
+/// averages; body fat is added here (and listed in a flyout, where a mistake can be deleted).
 /// The Training tile counts this week's sessions; the Nutrition tile waits for Cronometer. Fresh on every visit, so the numbers include the latest
-/// check-in; the page shows at once and the numbers fill in from the background.
+/// entries; the page shows at once and the numbers fill in from the background.
 /// </summary>
 public sealed partial class HomeViewModel : PageViewModelBase
 {
     private const string NoBodyFatHint = "Add one on the Body fat tab below.";
 
-    private readonly ICheckInStore _store;
+    private readonly IMeasurementStore _store;
     private readonly IBodyFatStore _bodyFat;
     private readonly ITrainingLog _training;
     private readonly IHevyStore _hevy;
     private readonly IRoutineStore _routines;
     private readonly IDialogService _dialogs;
-    private readonly INavigationService _navigation;
     private readonly IThemeService _theme;
     private readonly ISettingsService _settings;
     private readonly ISnackbarService _snackbar;
     private readonly ILogger<HomeViewModel> _logger;
 
     public HomeViewModel(
-        ICheckInStore store,
+        IMeasurementStore store,
         IBodyFatStore bodyFat,
         ITrainingLog training,
         IHevyStore hevy,
         IRoutineStore routines,
         IDialogService dialogs,
-        INavigationService navigation,
         IThemeService theme,
         ISettingsService settings,
         ISnackbarService snackbar,
@@ -58,7 +56,6 @@ public sealed partial class HomeViewModel : PageViewModelBase
         _hevy = hevy;
         _routines = routines;
         _dialogs = dialogs;
-        _navigation = navigation;
         _theme = theme;
         _settings = settings;
         _snackbar = snackbar;
@@ -67,7 +64,7 @@ public sealed partial class HomeViewModel : PageViewModelBase
 
     public override string Title => "Home";
 
-    // Fresh on every visit so the week's numbers include the latest check-in, sync and import.
+    // Fresh on every visit so the week's numbers include the latest log, sync and import.
     public override bool KeepAlive => false;
 
     /// <summary>"Welcome back, Gigi!", or "Welcome back!" without a name in Settings.</summary>
@@ -78,13 +75,6 @@ public sealed partial class HomeViewModel : PageViewModelBase
     /// <summary>"Program 2 · Week 4 of 8 · CHOQUE" from the routine period shown on Training, or null when there is none.</summary>
     [ObservableProperty]
     private string? programStatus;
-
-    [ObservableProperty]
-    private string checkInStatus = string.Empty;
-
-    /// <summary>0 to 100, for the progress bar on the Check-in tile.</summary>
-    [ObservableProperty]
-    private int checkInPercent;
 
     /// <summary>"2 of 3": this week's sessions against her strength-day target.</summary>
     [ObservableProperty]
@@ -101,7 +91,11 @@ public sealed partial class HomeViewModel : PageViewModelBase
     private ChangeNote? weightChange;
 
     [ObservableProperty]
-    private string weightHint = "Enter your body weight in the check-in.";
+    private string weightHint = "Enter your body weight on the Log page.";
+
+    /// <summary>The Hips tab stays hidden until there is a value to show.</summary>
+    [ObservableProperty]
+    private bool hasHips;
 
     [ObservableProperty]
     private string bodyFatLatest = "No measurement yet";
@@ -145,7 +139,7 @@ public sealed partial class HomeViewModel : PageViewModelBase
 
     // Each tab needs its own Axis objects; LiveCharts can't share one between X and Y.
     private readonly Axis[] _weightX = [Weekly()];
-    private readonly Axis[] _weightY = [new Axis { Labeler = lbs => $"{lbs:0} lbs" }];
+    private readonly Axis[] _weightY = [new Axis { Labeler = lbs => $"{lbs:0.#} lbs" }];
     private readonly Axis[] _waistX = [Weekly()];
     private readonly Axis[] _waistY = [new Axis { Labeler = inches => $"{inches:0.#} in" }];
     private readonly Axis[] _hipsX = [Weekly()];
@@ -162,9 +156,6 @@ public sealed partial class HomeViewModel : PageViewModelBase
         _ = LoadAsync();
         _ = LoadBodyFatAsync();
     }
-
-    [RelayCommand]
-    private void OpenCheckIn() => _navigation.NavigateTo<CheckInViewModel>();
 
     [RelayCommand]
     private async Task AddBodyFatAsync()
@@ -256,17 +247,14 @@ public sealed partial class HomeViewModel : PageViewModelBase
         try
         {
             var firstDay = _settings.Current.WeekStartDay;
-            var (thisWeek, weights, waist, hips, workouts, lastSync, periods) = await Task.Run(() =>
-                (_store.Get(week),
-                 Helpers.WeightTrend.Build(_store.List()),
-                 Helpers.WeightTrend.Build(_store.AnswerHistory("waist")),
-                 Helpers.WeightTrend.Build(_store.AnswerHistory("hips")),
+            var (weights, waist, hips, workouts, lastSync, periods) = await Task.Run(() =>
+                (Helpers.WeightTrend.Build(_store.History(Metrics.BodyWeightKey), firstDay),
+                 Helpers.WeightTrend.Build(_store.History(Metrics.WaistKey), firstDay),
+                 Helpers.WeightTrend.Build(_store.History(Metrics.HipsKey), firstDay),
                  _training.Workouts(week, week.AddDays(6)),
                  _hevy.LastSync(),
                  _routines.Periods()));
 
-            CheckInStatus = HomeSummary.CheckInStatus(thisWeek);
-            CheckInPercent = HomeSummary.CheckInPercent(thisWeek);
             var today = DateOnly.FromDateTime(DateTime.Today);
             ProgramStatus = RoutinePeriods.Shown(periods, today) is { } period && Weeks.ProgramStatus(period.StartsOn, period.WeekTypes, today) is { } status
                 ? $"{period.Name} · {status}"
@@ -281,12 +269,13 @@ public sealed partial class HomeViewModel : PageViewModelBase
             {
                 Weight = Helpers.WeightTrend.Lbs(weights[^1].Lbs);
                 WeightChange = weights.Count > 1 ? Helpers.WeightTrend.Change(weights[^2], weights[^1]) : null;
-                WeightHint = weights.Count > 1 ? string.Empty : "Your first weigh-in.";
+                WeightHint = $"Average for the week of {weights[^1].Week:MMM d}.";
             }
 
-            WeightTrend = WeeklyTrend(weights, "lbs", "Latest weight", WeightLines(weights), _weightX, _weightY, "No weight entered yet. The chart starts once two weeks have a body weight.");
-            WaistTrend = WeeklyTrend(waist, "in", "Latest waist", Measurement(waist, "Waist"), _waistX, _waistY, "No waist measurement yet.");
-            HipsTrend = WeeklyTrend(hips, "in", "Latest hips", Measurement(hips, "Hips"), _hipsX, _hipsY, "No hips measurement yet.");
+            WeightTrend = WeeklyTrend(weights, "lbs", "Latest week", WeightLines(weights), _weightX, _weightY, "No weight logged yet. The chart starts once two weeks have a weigh-in.");
+            WaistTrend = WeeklyTrend(waist, "in", "Latest week", SingleLine(waist, "Waist"), _waistX, _waistY, "No waist measurement logged yet.");
+            HipsTrend = WeeklyTrend(hips, "in", "Latest week", SingleLine(hips, "Hips"), _hipsX, _hipsY, "No hips measurement logged yet.");
+            HasHips = hips.Count > 0;
         }
         catch (Exception ex)
         {
@@ -347,7 +336,7 @@ public sealed partial class HomeViewModel : PageViewModelBase
     }
 
     // One line per measurement, without the average line, so waist and hips stay easy to read.
-    private ISeries[] Measurement(IReadOnlyList<WeightPoint> points, string name) =>
+    private ISeries[] SingleLine(IReadOnlyList<WeightPoint> points, string name) =>
         points.Count < 2 ? [] : Line(points.Select(p => At(p.Week, p.Lbs)), name);
 
     private ISeries[] Line(IEnumerable<ObservablePoint> values, string name)

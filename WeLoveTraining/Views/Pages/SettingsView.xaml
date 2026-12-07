@@ -96,8 +96,8 @@
                 </controls:FeatureCard>
             </UniformGrid>
 
-            <!-- Her check-in day. The training program is a routine period on Training > Routines. -->
-            <TextBlock Text="Check-in"
+            <!-- The day her week starts. The training program is a routine period on Training > Routines. -->
+            <TextBlock Text="Week"
                        Style="{StaticResource SubtitleTextStyle}"
                        Margin="0,8,0,12" />
 
@@ -105,7 +105,7 @@
                          Margin="0,0,-16,0">
                 <controls:FeatureCard Icon="CalendarWeekBeginOutline"
                                       Title="Week starts on"
-                                      Text="Your check-in day. Changing it later starts a new check-in week.">
+                                      Text="Weekly averages and your training week start on this day.">
                     <ComboBox Style="{StaticResource OutlinedComboBoxStyle}"
                               ItemsSource="{Binding WeekStartOptions}"
                               DisplayMemberPath="Value"
@@ -195,7 +195,7 @@
             <!-- Backup: a safe copy of training.db, even while the app is running. -->
             <controls:FeatureCard Icon="DatabaseOutline"
                                   Title="Backup"
-                                  Text="Saves a copy of your check-ins and other data. Keep it on a USB drive or cloud folder to restore or move to another computer."
+                                  Text="Saves a copy of your log and other data. Keep it on a USB drive or cloud folder to restore or move to another computer."
                                   Margin="0,0,0,16">
                 <StackPanel Orientation="Horizontal">
                     <Button Style="{StaticResource SecondaryButtonStyle}"

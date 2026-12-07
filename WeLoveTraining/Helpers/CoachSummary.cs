@@ -13,21 +13,21 @@ public sealed record CoachTraining(RoutinePeriod? Period, IReadOnlyList<Workout>
 
 /// <summary>
 /// The weekly summary she pastes into her AI coach: the coaching rules, her targets and safety notes, then the week's
-/// check-in answers, with last week's number beside each number answer. Plain text with no name or other identifying details.
+/// log, with last week's figure beside each number. Plain text with no name or other identifying details.
 /// Numbers use the invariant culture (a dot for decimals), the same as they are stored.
 /// </summary>
 public static class CoachSummary
 {
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
-    /// <param name="weights">Every week's body weight with its 4-week average (<see cref="WeightTrend.Build(IEnumerable{CheckInSummary})"/>); weeks after <paramref name="weekStart"/> are ignored.</param>
+    /// <param name="entries">What she logged, at least this week and the one before.</param>
+    /// <param name="weights">Every week's average body weight with its 4-week average (<see cref="WeightTrend.Build"/>); weeks after <paramref name="weekStart"/> are ignored.</param>
     /// <param name="calorieTarget">The calorie target in effect that week; <paramref name="proteinTarget"/> the same for protein.</param>
     /// <param name="bodyFat">Every body fat measurement, oldest first; the latest one up to the end of the week is included.</param>
     /// <param name="training">Her workouts and routines from Hevy; null leaves the training section out (not synced, or sample data).</param>
     public static string Build(
         DateOnly weekStart,
-        CheckIn? week,
-        CheckIn? previousWeek,
+        IReadOnlyList<Measurement> entries,
         AppSettings settings,
         IReadOnlyList<WeightPoint> weights,
         int? calorieTarget = null,
@@ -36,12 +36,11 @@ public static class CoachSummary
         CoachTraining? training = null)
     {
         var text = new StringBuilder();
-        var status = week?.SubmittedAt is null ? "draft, not submitted yet" : "submitted";
-        text.AppendLine(Invariant, $"Weekly check-in for the week of {weekStart:MMMM d, yyyy} ({status})");
+        text.AppendLine(Invariant, $"My log for the week of {weekStart:MMMM d, yyyy}");
         text.AppendLine();
-        text.AppendLine("You are my personal trainer and nutrition coach. Read my weekly check-in below and reply with how the week went, "
+        text.AppendLine("You are my personal trainer and nutrition coach. Read my week below and reply with how the week went, "
             + "what went well, what to focus on next week, and any questions you have for me. Never prescribe weights; I choose "
-            + "those myself. Follow my safety notes. This is not medical advice.");
+            + "those myself. A day with nothing logged is unknown, not zero. Follow my safety notes. This is not medical advice.");
 
         text.AppendLine();
         text.AppendLine("Targets");
@@ -60,36 +59,7 @@ public static class CoachSummary
             AppendTraining(text, training, weekStart, settings.StrengthDaysPerWeek);
         }
 
-        var unanswered = new List<string>();
-        foreach (var group in CheckInQuestions.All.GroupBy(q => q.Group))
-        {
-            var lines = new List<string>();
-            foreach (var question in group)
-            {
-                var value = week?.Answers.GetValueOrDefault(question.Key);
-                if (string.IsNullOrWhiteSpace(value))
-                {
-                    unanswered.Add(question.Text);
-                    continue;
-                }
-
-                lines.Add($"- {question.Text}: {Describe(question, value, previousWeek?.Answers.GetValueOrDefault(question.Key))}");
-            }
-
-            // A group with nothing answered gets no heading; its questions are listed under "Not answered".
-            if (lines.Count > 0)
-            {
-                text.AppendLine();
-                text.AppendLine(group.Key);
-                lines.ForEach(line => text.AppendLine(line));
-            }
-        }
-
-        if (unanswered.Count > 0)
-        {
-            text.AppendLine();
-            text.AppendLine($"Not answered: {string.Join(", ", unanswered)}");
-        }
+        AppendLog(text, weekStart, entries);
 
         return text.ToString().TrimEnd();
     }
@@ -104,8 +74,8 @@ public static class CoachSummary
 
         var latest = weights[^1];
         text.AppendLine();
-        text.AppendLine("Weight trend (one weigh-in per week)");
-        text.AppendLine(Invariant, $"- Latest: {latest.Lbs:0.#} lbs (week of {latest.Week:MMM d})");
+        text.AppendLine("Weight trend (weekly average of weigh-ins)");
+        text.AppendLine(Invariant, $"- Latest week: {latest.Lbs:0.#} lbs (week of {latest.Week:MMM d})");
 
         var average = $"- 4-week average: {latest.Average.ToString("0.#", Invariant)} lbs";
         var monthAgo = weights.LastOrDefault(w => w.Week <= latest.Week.AddDays(-28));
@@ -115,7 +85,7 @@ public static class CoachSummary
 
         if (weights.Count > 1)
         {
-            text.AppendLine(Invariant, $"- Change since the first weigh-in ({weights[0].Week:MMM d}): {Change(latest.Lbs - weights[0].Lbs)} lbs");
+            text.AppendLine(Invariant, $"- Change since the first week ({weights[0].Week:MMM d}): {Change(latest.Lbs - weights[0].Lbs)} lbs");
         }
     }
 
@@ -187,24 +157,91 @@ public static class CoachSummary
 
     private static string Change(double change) => change.ToString("+0.#;-0.#;0", Invariant);
 
-    private static string Describe(CheckInQuestion question, string value, string? lastWeek) => question.Kind switch
+    // Each metric's week as one figure beside last week's. Unlogged days are left out, never counted as zero.
+    private static void AppendLog(StringBuilder text, DateOnly weekStart, IReadOnlyList<Measurement> entries)
     {
-        AnswerKind.Scale => $"{value} of 5 (1 = {question.LowLabel}, 5 = {question.HighLabel})",
-        AnswerKind.Number => WithUnit(value, question.Unit) + LastWeek(value, lastWeek, question.Unit),
-        // One line per answer keeps the list readable for the AI.
-        _ => value.Trim().ReplaceLineEndings(" "),
-    };
-
-    private static string LastWeek(string value, string? lastWeek, string? unit)
-    {
-        if (!double.TryParse(value, NumberStyles.Float, Invariant, out var now)
-            || !double.TryParse(lastWeek, NumberStyles.Float, Invariant, out var before))
+        var unlogged = new List<string>();
+        foreach (var group in Metrics.All.GroupBy(m => m.Group))
         {
-            return string.Empty;
+            var lines = new List<string>();
+            foreach (var metric in group)
+            {
+                var line = metric.Weekly == WeeklyFigure.Notes ? Notes(metric, weekStart, entries) : Figure(metric, weekStart, entries);
+                if (line is null)
+                {
+                    unlogged.Add(metric.Text);
+                    continue;
+                }
+
+                lines.Add($"- {metric.Text}: {line}");
+            }
+
+            // A group with nothing logged gets no heading; its metrics are listed under "Not logged".
+            if (lines.Count > 0)
+            {
+                text.AppendLine();
+                text.AppendLine(group.Key);
+                lines.ForEach(line => text.AppendLine(line));
+            }
         }
 
-        return $" (last week {WithUnit(lastWeek!, unit)}, change {Change(now - before)})";
+        if (unlogged.Count > 0)
+        {
+            text.AppendLine();
+            text.AppendLine($"Not logged: {string.Join(", ", unlogged)}");
+        }
     }
+
+    private static IEnumerable<Measurement> InWeek(Metric metric, DateOnly weekStart, IReadOnlyList<Measurement> entries) =>
+        entries.Where(e => e.Key == metric.Key && e.Day >= weekStart && e.Day < weekStart.AddDays(7)).OrderBy(e => e.Day);
+
+    // One line per week keeps the list readable for the AI.
+    private static string? Notes(Metric metric, DateOnly weekStart, IReadOnlyList<Measurement> entries)
+    {
+        var notes = InWeek(metric, weekStart, entries)
+            .Select(e => string.Create(Invariant, $"{e.Day:MMM d}: {e.Value.Trim().ReplaceLineEndings(" ")}"))
+            .ToList();
+        return notes.Count == 0 ? null : string.Join("; ", notes);
+    }
+
+    private static string? Figure(Metric metric, DateOnly weekStart, IReadOnlyList<Measurement> entries)
+    {
+        var (now, days) = Weekly(metric, weekStart, entries);
+        if (now is not { } value)
+        {
+            return null;
+        }
+
+        var details = new List<string>();
+        if (metric.Weekly == WeeklyFigure.Average)
+        {
+            details.Add(days == 1 ? "1 day logged" : $"average of {days} days");
+        }
+
+        if (Weekly(metric, weekStart.AddDays(-7), entries).Value is { } before)
+        {
+            details.Add($"last week {WithUnit(Number(before), metric.Unit)}, change {Change(value - before)}");
+        }
+
+        var figure = WithUnit(Number(value), metric.Unit);
+        return details.Count == 0 ? figure : $"{figure} ({string.Join("; ", details)})";
+    }
+
+    private static (double? Value, int Days) Weekly(Metric metric, DateOnly weekStart, IReadOnlyList<Measurement> entries)
+    {
+        var values = new List<double>();
+        foreach (var entry in InWeek(metric, weekStart, entries))
+        {
+            if (double.TryParse(entry.Value, NumberStyles.Float, Invariant, out var number))
+            {
+                values.Add(number);
+            }
+        }
+
+        return values.Count == 0 ? (null, 0) : (metric.Weekly == WeeklyFigure.Total ? values.Sum() : values.Average(), values.Count);
+    }
+
+    private static string Number(double value) => value.ToString("0.#", Invariant);
 
     private static string WithUnit(string value, string? unit) => unit is null ? value : $"{value} {unit}";
 }

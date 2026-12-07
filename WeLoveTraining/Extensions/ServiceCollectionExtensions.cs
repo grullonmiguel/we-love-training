@@ -23,7 +23,7 @@ public static class ServiceCollectionExtensions
 
         // Storage: training.db in the data folder. Pages use the stores, never the database directly.
         services.AddSingleton<IDatabase, Database>();
-        services.AddSingleton<ICheckInStore, CheckInStore>();
+        services.AddSingleton<IMeasurementStore, MeasurementStore>();
         services.AddSingleton<ITargetStore, TargetStore>();
         services.AddSingleton<IBodyFatStore, BodyFatStore>();
         services.AddSingleton<IImportService, ImportService>();
@@ -44,7 +44,7 @@ public static class ServiceCollectionExtensions
         // Pages are transient: NavigationService decides which instances to keep alive.
         // Register new pages here and map them to a view in Views/ViewTemplates.xaml.
         services.AddTransient<HomeViewModel>();
-        services.AddTransient<CheckInViewModel>();
+        services.AddTransient<LogViewModel>();
         services.AddTransient<TrainingViewModel>();
         services.AddTransient<NutritionViewModel>();
         services.AddTransient<CoachViewModel>();

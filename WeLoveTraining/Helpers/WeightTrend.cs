@@ -1,9 +1,8 @@
 using System.Globalization;
-using WeLoveTraining.Services.Interfaces;
 
 namespace WeLoveTraining.Helpers;
 
-/// <summary>One week's body weight and the 4-week average ending that week.</summary>
+/// <summary>One week's average body weight and the 4-week average ending that week.</summary>
 public sealed record WeightPoint(DateOnly Week, double Lbs, double Average);
 
 /// <summary>A change between two readings, split so the Home cards can color the arrow: Direction is -1, 0 or 1.</summary>
@@ -19,28 +18,31 @@ public sealed record ChangeNote(int Direction, string Amount, string Since)
 /// </summary>
 public static class WeightTrend
 {
-    /// <summary>Weeks with a weight, oldest first. Each average covers that week's weight and any from the three weeks before.</summary>
-    public static IReadOnlyList<WeightPoint> Build(IEnumerable<CheckInSummary> checkIns) =>
-        Build(checkIns.Select(c => (c.WeekStart, c.BodyWeight ?? string.Empty)));
-
-    /// <summary>The same for any number answer (waist, hips), from its stored values; values that aren't numbers are skipped.</summary>
-    public static IReadOnlyList<WeightPoint> Build(IEnumerable<(DateOnly WeekStart, string Value)> answers)
+    /// <summary>
+    /// One point per week that has a value (the average of its days), oldest first, from any number metric's stored values;
+    /// values that aren't numbers are skipped. Each 4-week average covers that week's point and any from the three weeks before.
+    /// </summary>
+    public static IReadOnlyList<WeightPoint> Build(IEnumerable<(DateOnly Day, string Value)> entries, DayOfWeek firstDay)
     {
-        var weights = new List<(DateOnly Week, double Lbs)>();
-        foreach (var (week, value) in answers)
+        var days = new List<(DateOnly Week, double Lbs)>();
+        foreach (var (day, value) in entries)
         {
             if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number))
             {
-                weights.Add((week, number));
+                days.Add((Weeks.StartOf(day, firstDay), number));
             }
         }
 
-        weights.Sort((a, b) => a.Week.CompareTo(b.Week));
-        return weights
+        var weeks = days
+            .GroupBy(d => d.Week, d => d.Lbs)
+            .Select(g => (Week: g.Key, Lbs: g.Average()))
+            .OrderBy(w => w.Week)
+            .ToList();
+        return weeks
             .Select(w => new WeightPoint(
                 w.Week,
                 w.Lbs,
-                weights.Where(o => o.Week > w.Week.AddDays(-28) && o.Week <= w.Week).Average(o => o.Lbs)))
+                weeks.Where(o => o.Week > w.Week.AddDays(-28) && o.Week <= w.Week).Average(o => o.Lbs)))
             .ToList();
     }
 
@@ -54,7 +56,7 @@ public static class WeightTrend
 
         var first = points[0];
         var latest = points[^1];
-        var text = $"Latest {Amount(latest.Lbs, unit)} · 4-week average {Amount(latest.Average, unit)}";
+        var text = $"Latest week {Amount(latest.Lbs, unit)} · 4-week average {Amount(latest.Average, unit)}";
         if (points.Count == 1)
         {
             return text;

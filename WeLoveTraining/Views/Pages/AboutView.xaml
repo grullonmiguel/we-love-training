@@ -68,9 +68,9 @@
 
             <UniformGrid Columns="3"
                          Margin="0,0,-16,0">
-                <controls:FeatureCard Icon="ClipboardCheckOutline"
-                                      Title="Weekly check-in"
-                                      Text="Body weight, measurements and how the week felt, tracked over time." />
+                <controls:FeatureCard Icon="NotebookEditOutline"
+                                      Title="Daily log"
+                                      Text="Weight, measurements, water and sleep, logged any day and tracked over time." />
 
                 <controls:FeatureCard Icon="Dumbbell"
                                       Title="Training"

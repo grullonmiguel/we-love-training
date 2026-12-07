@@ -86,6 +86,22 @@ public sealed class StoreTests : IDisposable
     }
 
     [Fact]
+    public void Measurements_keep_one_value_a_day_and_an_empty_value_removes_it()
+    {
+        var store = new MeasurementStore(_database);
+        var dec1 = new DateOnly(2026, 12, 1);
+        store.Save("water", dec1, "3");
+        store.Save("water", dec1, "4");
+        store.Save("waist", dec1.AddDays(1), "30");
+
+        Assert.Equal([new Measurement("water", dec1, "4")], store.List(dec1, dec1));
+        Assert.Equal([(dec1, "4")], store.History("water"));
+
+        store.Save("water", dec1, " ");
+        Assert.Empty(store.History("water"));
+    }
+
+    [Fact]
     public void Import_copies_a_file_once_and_refuses_files_that_are_not_exports()
     {
         var imports = new ImportService(_database, Path.Combine(_folder, "imports"));

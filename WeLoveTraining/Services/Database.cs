@@ -116,6 +116,28 @@ public sealed class Database : IDatabase
             PRIMARY KEY (period_id, routine_id)
         );
         """,
+
+        // 6: every value is logged on its own, one per day, instead of in a weekly form. Weekly answers move to the day
+        // their week started (the real day was never saved), and water goes from liters to 8 oz glasses. The check-in
+        // tables stay: nothing reads them, but they hold the originals.
+        """
+        CREATE TABLE measurements (
+            key         TEXT NOT NULL,
+            measured_on TEXT NOT NULL,
+            value       TEXT NOT NULL,
+            PRIMARY KEY (key, measured_on)
+        );
+        INSERT INTO measurements (key, measured_on, value)
+        SELECT a.question_key, c.week_start,
+               CASE a.question_key
+                   WHEN 'water' THEN CAST(CAST(round(CAST(a.value AS REAL) * 1000 / 236.588) AS INTEGER) AS TEXT)
+                   ELSE a.value
+               END
+        FROM check_in_answers a
+        JOIN check_ins c ON c.id = a.check_in_id
+        WHERE a.value IS NOT NULL
+          AND a.question_key IN ('body_weight', 'waist', 'hips', 'water', 'sleep_hours', 'other_workouts', 'pain');
+        """,
     ];
 
     private readonly ILogger<Database> _logger;

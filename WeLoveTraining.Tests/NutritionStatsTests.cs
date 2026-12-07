@@ -43,7 +43,7 @@ public class NutritionStatsTests
         Assert.Equal("Latest 29.2% on Mar 2, 2026", BodyFat.Summary(entries[..1]));
         Assert.Equal("Latest 28% on Oct 3, 2026 · down 1.2 points since Mar 2, 2026", BodyFat.Summary(entries));
 
-        var text = CoachSummary.Build(new DateOnly(2026, 11, 30), null, null, new AppSettings(), [], 1800, null, entries);
+        var text = CoachSummary.Build(new DateOnly(2026, 11, 30), [], new AppSettings(), [], 1800, null, entries);
         Assert.Contains("- Calories: 1800 kcal per day", text);
         Assert.Contains("- Protein: not set", text);
         Assert.Contains("- Body fat: 28% on Oct 3, 2026 (DEXA), change -1.2 points since Mar 2, 2026", text);

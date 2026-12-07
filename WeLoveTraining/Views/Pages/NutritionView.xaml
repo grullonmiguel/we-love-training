@@ -78,11 +78,11 @@
                                         Margin="0,12,0,0"
                                         AutomationProperties.Name="{Binding CaloriesSummary}" />
 
-                    <TextBlock Text="Body weight from your check-ins"
+                    <TextBlock Text="Body weight, weekly average"
                                Style="{StaticResource CaptionTextStyle}"
                                Margin="0,12,0,0" />
 
-                    <TextBlock Text="Two check-ins with a body weight are needed for this chart."
+                    <TextBlock Text="Two weeks with a logged body weight are needed for this chart."
                                Style="{StaticResource BodyTextStyle}"
                                Visibility="{Binding HasWeight, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
 
