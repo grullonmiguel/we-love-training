@@ -75,13 +75,8 @@
                     </controls:PageHeader.Actions>
                 </controls:PageHeader>
 
-                <!-- This week. -->
-                <TextBlock Text="This week"
-                           Style="{StaticResource SubtitleTextStyle}"
-                           Margin="0,8,0,12" />
-
-                <UniformGrid Columns="2"
-                             Margin="0,0,-16,0">
+                <UniformGrid Columns="3"
+                             Margin="0,8,-16,0">
                     <controls:FeatureCard Icon="ScaleBathroom"
                                           Title="Weight"
                                           Tinted="True">
@@ -107,6 +102,21 @@
                                             Focusable="False" />
 
                             <TextBlock Text="{Binding BodyFatHint}"
+                                       Style="{StaticResource BodyTextStyle}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </controls:FeatureCard>
+
+                    <controls:FeatureCard Icon="TapeMeasure"
+                                          Title="Waist"
+                                          Tinted="True">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Waist}" Style="{StaticResource HeadlineTextStyle}" />
+
+                            <ContentControl Content="{Binding WaistChange}"
+                                            Focusable="False" />
+
+                            <TextBlock Text="{Binding WaistHint}"
                                        Style="{StaticResource BodyTextStyle}"
                                        TextWrapping="Wrap" />
                         </StackPanel>

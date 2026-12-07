@@ -93,6 +93,15 @@ public sealed partial class HomeViewModel : PageViewModelBase
     [ObservableProperty]
     private string weightHint = "Enter your body weight on the Log page.";
 
+    [ObservableProperty]
+    private string waist = "No waist yet";
+
+    [ObservableProperty]
+    private ChangeNote? waistChange;
+
+    [ObservableProperty]
+    private string waistHint = "Enter your waist on the Log page.";
+
     /// <summary>The Hips tab stays hidden until there is a value to show.</summary>
     [ObservableProperty]
     private bool hasHips;
@@ -270,6 +279,13 @@ public sealed partial class HomeViewModel : PageViewModelBase
                 Weight = Helpers.WeightTrend.Lbs(weights[^1].Lbs);
                 WeightChange = weights.Count > 1 ? Helpers.WeightTrend.Change(weights[^2], weights[^1]) : null;
                 WeightHint = $"Average for the week of {weights[^1].Week:MMM d}.";
+            }
+
+            if (waist.Count > 0)
+            {
+                Waist = Helpers.WeightTrend.Amount(waist[^1].Lbs, "in");
+                WaistChange = waist.Count > 1 ? Helpers.WeightTrend.Change(waist[^2], waist[^1], "in") : null;
+                WaistHint = $"Average for the week of {waist[^1].Week:MMM d}.";
             }
 
             WeightTrend = WeeklyTrend(weights, "lbs", "Latest week", WeightLines(weights), _weightX, _weightY, "No weight logged yet. The chart starts once two weeks have a weigh-in.");
