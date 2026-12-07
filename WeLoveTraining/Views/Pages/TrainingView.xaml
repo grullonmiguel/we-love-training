@@ -8,29 +8,59 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="{StaticResource PagePadding}">
-                <controls:PageHeader Title="{Binding Title}" Description="Strength, volume and consistency over the last 8 weeks.">
-                    <controls:PageHeader.Actions>
-                        <Button Style="{StaticResource SecondaryButtonStyle}"
-                                Command="{Binding SyncCommand}"
-                                AutomationProperties.Name="Sync workouts from Hevy">
-                            <StackPanel Orientation="Horizontal">
-                                <materialDesign:PackIcon Kind="Sync"
-                                                         VerticalAlignment="Center"
-                                                         Margin="0,0,8,0" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition />
+                    </Grid.ColumnDefinitions>
+                    <DockPanel>
+                        <!-- A level dumbbell: end caps, two plates a side, the bar; drawn on a 48 × 24 grid. -->
+                        <Path DockPanel.Dock="Left"
+                              Width="44"
+                              Height="22"
+                              Margin="0,4,12,0"
+                              VerticalAlignment="Top"
+                              Stretch="Uniform"
+                              Fill="{DynamicResource MaterialDesign.Brush.Primary}">
+                            <Path.Data>
+                                <GeometryGroup>
+                                    <RectangleGeometry Rect="0,10,3,4" RadiusX="1" RadiusY="1" />
+                                    <RectangleGeometry Rect="3,5,5,14" RadiusX="2" RadiusY="2" />
+                                    <RectangleGeometry Rect="9,2,6,20" RadiusX="2.5" RadiusY="2.5" />
+                                    <RectangleGeometry Rect="15,10,18,4" />
+                                    <RectangleGeometry Rect="33,2,6,20" RadiusX="2.5" RadiusY="2.5" />
+                                    <RectangleGeometry Rect="40,5,5,14" RadiusX="2" RadiusY="2" />
+                                    <RectangleGeometry Rect="45,10,3,4" RadiusX="1" RadiusY="1" />
+                                </GeometryGroup>
+                            </Path.Data>
+                        </Path>
 
-                                <TextBlock Text="Sync with Hevy" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-                    </controls:PageHeader.Actions>
-                </controls:PageHeader>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold"
+                                       Text="{Binding Title}"
+                                       Style="{StaticResource PageTitleTextStyle}"/>
 
-                <!-- Last sync, progress while syncing, or why it stopped; read out as it changes. -->
-                <TextBlock Text="{Binding SyncStatus, NotifyOnTargetUpdated=True}"
-                           Style="{StaticResource CaptionTextStyle}"
-                           TextWrapping="Wrap"
-                           Margin="0,0,0,16"
-                           AutomationProperties.LiveSetting="Polite"
-                           TargetUpdated="OnLiveTextUpdated" />
+                            <!-- Last sync, progress while syncing, or why it stopped; read out as it changes. -->
+                            <TextBlock Text="{Binding SyncStatus, NotifyOnTargetUpdated=True}"
+                                       Style="{StaticResource CaptionTextStyle}"
+                                       TextWrapping="Wrap"
+                                       Margin="0,0,0,16"
+                                       AutomationProperties.LiveSetting="Polite"
+                                       TargetUpdated="OnLiveTextUpdated" />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <Button Grid.Column="1"
+                            HorizontalAlignment="Right"
+                            Command="{Binding SyncCommand}"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            AutomationProperties.Name="Sync workouts from Hevy">
+                        <StackPanel Orientation="Horizontal">
+                            <materialDesign:PackIcon Kind="Sync" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBlock Text="Sync with Hevy" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
 
                 <!-- The routines of a period (the current one first) as saved from Hevy, done counts beside each; earlier periods from the list. -->
                 <TextBlock Text="Routines"
@@ -55,13 +85,7 @@
                                         Command="{Binding PeriodsFlyout.OpenCommand}"
                                         Visibility="{Binding HasPeriod, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
-                                <Button Style="{StaticResource TextButtonStyle}"
-                                        Content="Change"
-                                        Command="{Binding EditPeriodCommand}"
-                                        AutomationProperties.Name="Change this routine period"
-                                        Visibility="{Binding HasPeriod, Converter={StaticResource BooleanToVisibilityConverter}}" />
-
-                                <Button Style="{StaticResource SecondaryButtonStyle}"
+                                <Button Style="{StaticResource PrimaryButtonStyle   }"
                                         Content="New period"
                                         Command="{Binding NewPeriodCommand}"
                                         AutomationProperties.Name="Start a new routine period"
@@ -69,11 +93,28 @@
                             </StackPanel>
 
                             <StackPanel Margin="0,0,16,0">
-                                <TextBlock Text="{Binding PeriodTitle}"
+
+
+                                <Button HorizontalAlignment="Left"
+                                        Margin="-6 0 0 0" Padding="4 0 8 0"
+                                        Style="{StaticResource TextButtonStyle}"
+                                        Command="{Binding EditPeriodCommand}"
+                                        AutomationProperties.Name="Change this routine period"
+                                        Visibility="{Binding HasPeriod, Converter={StaticResource BooleanToVisibilityConverter}}" >
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <materialDesign:PackIcon Kind="CalendarCheckOutline"
+                                                                 Foreground="{DynamicResource MaterialDesign.Brush.Primary}"
+                                                                 VerticalAlignment="Center"
+                                                                 Margin="0,0,8,0" />
+
+                                        <TextBlock Text="{Binding PeriodTitle}" FontWeight="Medium" />
+                                    </StackPanel>
+                                </Button>
+                                <!--<TextBlock Text="{Binding PeriodTitle}"
                                            Style="{StaticResource BodyTextStyle}"
                                            FontWeight="SemiBold"
                                            TextWrapping="Wrap"
-                                           Visibility="{Binding PeriodTitle, Converter={StaticResource NullToCollapsedConverter}}" />
+                                           Visibility="{Binding PeriodTitle, Converter={StaticResource NullToCollapsedConverter}}" />-->
 
                                 <TextBlock Text="{Binding PeriodStatus}"
                                            Style="{StaticResource CaptionTextStyle}"
@@ -87,84 +128,123 @@
                                    Margin="0,16,0,0"
                                    Visibility="{Binding RoutinesEmptyText, Converter={StaticResource NullToCollapsedConverter}}" />
 
-                        <ItemsControl ItemsSource="{Binding RoutineCards}"
-                                      Focusable="False">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <StackPanel Margin="0,16,0,0">
-                                        <!-- Title, "Next" for the routine after her last workout, then move up/down and the open/close chevron. -->
-                                        <DockPanel>
-                                            <ToggleButton Style="{StaticResource ChevronToggleButtonStyle}"
-                                                          IsChecked="{Binding IsExpanded}"
-                                                          DockPanel.Dock="Right"
-                                                          ToolTip="Show or hide the exercises"
-                                                          AutomationProperties.Name="{Binding Title, StringFormat=Show or hide the exercises of {0}}" />
+                    </StackPanel>
+                </Border>
 
-                                            <Button Style="{StaticResource MaterialDesignIconButton}"
-                                                    Command="{Binding DataContext.MoveRoutineDownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding}"
-                                                    DockPanel.Dock="Right"
-                                                    Width="32"
-                                                    Height="32"
-                                                    ToolTip="Move down"
-                                                    AutomationProperties.Name="{Binding Title, StringFormat=Move {0} down}">
-                                                <materialDesign:PackIcon Kind="ArrowDown"
-                                                                         Width="18"
-                                                                         Height="18" />
-                                            </Button>
+                <!-- One card per routine: its header, then a row per exercise with the video on the right. -->
+                <ItemsControl ItemsSource="{Binding RoutineCards}"
+                              Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource ContentCardStyle}" Padding="0">
+                                <StackPanel>
+                                    <!-- Title, "Next" for the routine after her last workout; the done count and the move and open/close buttons together on the right. -->
+                                    <DockPanel Margin="16,12">
+                                        <ToggleButton Style="{StaticResource ChevronToggleButtonStyle}"
+                                                      IsChecked="{Binding IsExpanded}"
+                                                      DockPanel.Dock="Right"
+                                                      ToolTip="Show or hide the exercises"
+                                                      AutomationProperties.Name="{Binding Title, StringFormat=Show or hide the exercises of {0}}" />
 
-                                            <Button Style="{StaticResource MaterialDesignIconButton}"
-                                                    Command="{Binding DataContext.MoveRoutineUpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding}"
-                                                    DockPanel.Dock="Right"
-                                                    Width="32"
-                                                    Height="32"
-                                                    ToolTip="Move up"
-                                                    AutomationProperties.Name="{Binding Title, StringFormat=Move {0} up}">
-                                                <materialDesign:PackIcon Kind="ArrowUp"
-                                                                         Width="18"
-                                                                         Height="18" />
-                                            </Button>
+                                        <Button Style="{StaticResource MaterialDesignIconButton}"
+                                                Command="{Binding DataContext.MoveRoutineDownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"
+                                                DockPanel.Dock="Right"
+                                                Width="32"
+                                                Height="32"
+                                                ToolTip="Move down"
+                                                AutomationProperties.Name="{Binding Title, StringFormat=Move {0} down}">
+                                            <materialDesign:PackIcon Kind="ArrowDown"
+                                                                     Width="18"
+                                                                     Height="18" />
+                                        </Button>
 
-                                            <TextBlock Text="{Binding Done}"
-                                                       Style="{StaticResource CaptionTextStyle}"
-                                                       DockPanel.Dock="Right"
-                                                       VerticalAlignment="Center"
-                                                       Margin="0,0,8,0" />
+                                        <Button Style="{StaticResource MaterialDesignIconButton}"
+                                                Command="{Binding DataContext.MoveRoutineUpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"
+                                                DockPanel.Dock="Right"
+                                                Width="32"
+                                                Height="32"
+                                                ToolTip="Move up"
+                                                AutomationProperties.Name="{Binding Title, StringFormat=Move {0} up}">
+                                            <materialDesign:PackIcon Kind="ArrowUp"
+                                                                     Width="18"
+                                                                     Height="18" />
+                                        </Button>
 
-                                            <TextBlock Style="{StaticResource BodyTextStyle}"
-                                                       FontWeight="SemiBold"
-                                                       VerticalAlignment="Center"
-                                                       TextWrapping="Wrap">
-                                                <Run Text="{Binding Title, Mode=OneWay}" />
-                                                <Run Foreground="{DynamicResource MaterialDesign.Brush.Primary}">
-                                                    <Run.Style>
-                                                        <Style TargetType="{x:Type Run}">
-                                                            <Setter Property="Text" Value="· Next" />
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsNext}" Value="False">
-                                                                    <Setter Property="Text" Value="" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </Run.Style>
-                                                </Run>
-                                            </TextBlock>
-                                        </DockPanel>
+                                        <Border Style="{StaticResource ChipStyle}"
+                                                DockPanel.Dock="Right"
+                                                VerticalAlignment="Center"
+                                                Margin="0,0,8,0">
+                                            <TextBlock Text="{Binding Done}" Style="{StaticResource CaptionTextStyle}" />
+                                        </Border>
 
-                                        <!-- Slides open and closed; IsExpanded is kept on the card, so moving it keeps it as it was. -->
-                                        <controls:RevealPanel IsExpanded="{Binding IsExpanded}">
-                                            <ItemsControl ItemsSource="{Binding Exercises}"
-                                                          Focusable="False"
-                                                          Margin="12,4,0,0">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <DockPanel Margin="0,8,0,0">
+                                        <ContentControl Style="{StaticResource IconBadgeStyle}"
+                                                        DockPanel.Dock="Left"
+                                                        Width="40"
+                                                        Height="40"
+                                                        Margin="0,0,12,0">
+                                            <materialDesign:PackIcon Kind="Dumbbell" />
+                                        </ContentControl>
+
+                                        <TextBlock Style="{StaticResource SubtitleTextStyle}"
+                                                   FontWeight="SemiBold"
+                                                   VerticalAlignment="Center"
+                                                   TextWrapping="Wrap">
+                                            <Run Text="{Binding Title, Mode=OneWay}" />
+                                            <Run Foreground="{DynamicResource MaterialDesign.Brush.Primary}">
+                                                <Run.Style>
+                                                    <Style TargetType="{x:Type Run}">
+                                                        <Setter Property="Text" Value="· Next" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsNext}" Value="False">
+                                                                <Setter Property="Text" Value="" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Run.Style>
+                                            </Run>
+                                        </TextBlock>
+                                    </DockPanel>
+
+                                    <!-- Slides open and closed; IsExpanded is kept on the card, so moving it keeps it as it was. -->
+                                    <controls:RevealPanel IsExpanded="{Binding IsExpanded}">
+                                        <ItemsControl ItemsSource="{Binding Exercises}"
+                                                      Focusable="False"
+                                                      Margin="16,0,16,4">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <!-- The line above each row also separates the first one from the header. -->
+                                                    <Border BorderBrush="{StaticResource AppDividerBrush}"
+                                                            BorderThickness="0,1,0,0"
+                                                            Padding="0,6">
+                                                        <DockPanel>
+                                                            <!-- The tooltip shows where the link goes. -->
+                                                            <Button Style="{StaticResource SecondaryButtonStyle}"
+                                                                    Command="{Binding DataContext.WatchVideoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                    CommandParameter="{Binding Video}"
+                                                                    ToolTip="{Binding Video}"
+                                                                    AutomationProperties.Name="{Binding Title, StringFormat=Watch video of {0}}"
+                                                                    DockPanel.Dock="Right"
+                                                                    VerticalAlignment="Center"
+                                                                    Height="32"
+                                                                    Padding="12,0"
+                                                                    Margin="12,0,0,0"
+                                                                    Visibility="{Binding Video, Converter={StaticResource NullToCollapsedConverter}}">
+                                                                <StackPanel Orientation="Horizontal">
+                                                                    <materialDesign:PackIcon Kind="Play"
+                                                                                             VerticalAlignment="Center"
+                                                                                             Margin="0,0,6,0" />
+
+                                                                    <TextBlock Text="Watch video" VerticalAlignment="Center" />
+                                                                </StackPanel>
+                                                            </Button>
+
                                                             <!-- Hevy's picture, or a dumbbell for an exercise without one. -->
                                                             <Grid DockPanel.Dock="Left"
-                                                                  Width="48"
-                                                                  Height="48"
-                                                                  VerticalAlignment="Top"
+                                                                  Width="44"
+                                                                  Height="44"
+                                                                  VerticalAlignment="Center"
                                                                   Margin="0,0,12,0">
                                                                 <materialDesign:PackIcon Kind="Dumbbell"
                                                                                          Width="24"
@@ -187,47 +267,29 @@
                                                                 <Image Source="{Binding Picture}" />
                                                             </Grid>
 
+                                                            <!-- Name first, the sets quieter beside it, the notes below. -->
                                                             <StackPanel VerticalAlignment="Center">
                                                                 <TextBlock Style="{StaticResource BodyTextStyle}" TextWrapping="Wrap">
-                                                                    <Run Text="{Binding Title, Mode=OneWay}" />
-                                                                    <Run Text="{Binding Sets, Mode=OneWay, StringFormat={} · {0}}" />
+                                                                    <Run Text="{Binding Title, Mode=OneWay}" FontWeight="SemiBold" />
+                                                                    <Run Text="{Binding Sets, Mode=OneWay, StringFormat={} · {0}}" Foreground="{StaticResource AppSubtleForegroundBrush}" />
                                                                 </TextBlock>
 
                                                                 <TextBlock Text="{Binding Notes}"
                                                                            Style="{StaticResource CaptionTextStyle}"
                                                                            TextWrapping="Wrap"
                                                                            Visibility="{Binding Notes, Converter={StaticResource NullToCollapsedConverter}}" />
-
-                                                                <!-- The tooltip shows where the link goes. -->
-                                                                <Button Style="{StaticResource TextButtonStyle}"
-                                                                        Command="{Binding DataContext.WatchVideoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                                        CommandParameter="{Binding Video}"
-                                                                        ToolTip="{Binding Video}"
-                                                                        AutomationProperties.Name="{Binding Title, StringFormat=Watch video of {0}}"
-                                                                        HorizontalAlignment="Left"
-                                                                        Padding="0"
-                                                                        Margin="0"
-                                                                        Visibility="{Binding Video, Converter={StaticResource NullToCollapsedConverter}}">
-                                                                    <StackPanel Orientation="Horizontal">
-                                                                        <materialDesign:PackIcon Kind="PlayCircleOutline"
-                                                                                                 VerticalAlignment="Center"
-                                                                                                 Margin="0,0,6,0" />
-
-                                                                        <TextBlock Text="Watch video" VerticalAlignment="Center" />
-                                                                    </StackPanel>
-                                                                </Button>
                                                             </StackPanel>
                                                         </DockPanel>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </controls:RevealPanel>
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </Border>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </controls:RevealPanel>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
 
                 <!-- Until Hevy sync exists the workouts are made up; say so above everything else. -->
                 <controls:MessageBanner Severity="Warning"
