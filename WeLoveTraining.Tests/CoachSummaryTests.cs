@@ -49,7 +49,7 @@ public class CoachSummaryTests
         Assert.Contains("- Water: 6.5 glasses (average of 2 days; last week 6 glasses, change +0.5)", text);
         Assert.Contains("- Other workouts (F45, walks): 2", text);
         Assert.Contains("- Pain or injury: Dec 1: Left knee", text);
-        Assert.Contains("Not logged: Body weight, Waist, Hips, Hours of sleep last night", text);
+        Assert.Contains("Not logged: Body weight, Waist, Hours of sleep last night", text);
     }
 
     [Fact]

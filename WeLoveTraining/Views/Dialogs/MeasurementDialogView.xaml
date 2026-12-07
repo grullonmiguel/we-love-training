@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:controls="clr-namespace:WeLoveTraining.Controls">
-    <!-- One day's body weight or waist, laid out like the body fat dialog. Save shows a problem in the error banner. -->
+    <!-- One day's value of a metric, laid out like the body fat dialog. Save shows a problem in the error banner. -->
     <StackPanel MinWidth="360"
                 MaxWidth="480"
                 Margin="{StaticResource PagePadding}">
@@ -11,7 +11,7 @@
                    Style="{StaticResource SubtitleTextStyle}"
                    Margin="0,0,0,12" />
 
-        <TextBlock Text="Home shows the week's average. A second value on the same day replaces the first."
+        <TextBlock Text="Today unless you pick another day. A second value on the same day replaces the first."
                    Style="{StaticResource BodyTextStyle}"
                    TextWrapping="Wrap"
                    Margin="0,0,0,12" />
@@ -32,8 +32,17 @@
 
         <TextBox Style="{StaticResource OutlinedTextBoxStyle}"
                  Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged}"
+                 AcceptsReturn="{Binding IsNotes, Mode=OneTime}"
+                 TextWrapping="Wrap"
                  AutomationProperties.Name="{Binding Metric.Text}"
                  materialDesign:TextFieldAssist.SuffixText="{Binding Metric.Unit}" />
+
+        <Button Content="+1 glass (8 oz)"
+                Style="{StaticResource TextButtonStyle}"
+                Command="{Binding AddGlassCommand}"
+                HorizontalAlignment="Left"
+                Margin="0,4,0,0"
+                Visibility="{Binding CanAddGlass, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
         <StackPanel Orientation="Horizontal"
                     HorizontalAlignment="Right"

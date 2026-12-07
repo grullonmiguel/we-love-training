@@ -287,7 +287,7 @@ public sealed partial class HomeViewModel : PageViewModelBase
             }
             else
             {
-                (BodyFatLatest, BodyFatChange, BodyFatHint) = ("No measurement yet", null, NoBodyFatHint);
+                (BodyFatLatest, BodyFatChange, BodyFatHint) = ("No bodyfat yet", null, NoBodyFatHint);
             }
 
             _bodyFatEntries = entries;

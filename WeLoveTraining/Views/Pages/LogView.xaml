@@ -3,115 +3,67 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:controls="clr-namespace:WeLoveTraining.Controls">
-    <UserControl.Resources>
-        <!-- Label above the field; the unit sits inside the field at the right. -->
-        <DataTemplate x:Key="NumberEntryTemplate">
-            <StackPanel Margin="0,0,24,16">
-                <TextBlock Text="{Binding Metric.Text}" Style="{StaticResource FieldLabelTextStyle}" />
-
-                <TextBox Style="{StaticResource OutlinedTextBoxStyle}"
-                         Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
-                         AutomationProperties.Name="{Binding Metric.Text}"
-                         materialDesign:TextFieldAssist.SuffixText="{Binding Metric.Unit}" />
-
-                <Button Content="+1 glass (8 oz)"
-                        Style="{StaticResource TextButtonStyle}"
-                        Command="{Binding AddGlassCommand}"
-                        HorizontalAlignment="Left"
-                        Margin="0,4,0,0"
-                        Visibility="{Binding CanAddGlass, Converter={StaticResource BooleanToVisibilityConverter}}" />
-            </StackPanel>
-        </DataTemplate>
-
-        <DataTemplate x:Key="NoteEntryTemplate">
-            <StackPanel Margin="0,0,0,8">
-                <TextBlock Text="{Binding Metric.Text}" Style="{StaticResource FieldLabelTextStyle}" />
-
-                <TextBox Style="{StaticResource OutlinedTextBoxStyle}"
-                         Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
-                         AcceptsReturn="True"
-                         TextWrapping="Wrap"
-                         MinHeight="64"
-                         VerticalContentAlignment="Top"
-                         AutomationProperties.Name="{Binding Metric.Text}" />
-            </StackPanel>
-        </DataTemplate>
-    </UserControl.Resources>
-
     <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="{StaticResource PagePadding}">
-            <controls:PageHeader Title="{Binding Title}">
-                <!-- Which day: today unless she picks an earlier one. -->
-                <controls:PageHeader.Actions>
-                    <StackPanel Orientation="Horizontal">
-                        <Button Command="{Binding PreviousDayCommand}"
-                                Style="{StaticResource MaterialDesignIconButton}"
-                                Foreground="{StaticResource AppForegroundBrush}"
-                                ToolTip="Previous day"
-                                AutomationProperties.Name="Previous day">
-                            <materialDesign:PackIcon Kind="ChevronLeft" />
-                        </Button>
+            <DockPanel Margin="0 0 0 16">
+                <TextBlock FontWeight="Bold"
+                           Text="{Binding Title}"
+                           Style="{StaticResource PageTitleTextStyle}"/>
+            </DockPanel>
 
-                        <DatePicker Style="{StaticResource OutlinedDatePickerStyle}"
-                                    SelectedDate="{Binding SelectedDate}"
-                                    DisplayDateEnd="{Binding Today, Mode=OneWay}"
-                                    Width="160"
-                                    VerticalAlignment="Center"
-                                    AutomationProperties.Name="Day to log" />
-
-                        <Button Command="{Binding NextDayCommand}"
-                                Style="{StaticResource MaterialDesignIconButton}"
-                                Foreground="{StaticResource AppForegroundBrush}"
-                                ToolTip="Next day"
-                                AutomationProperties.Name="Next day">
-                            <materialDesign:PackIcon Kind="ChevronRight" />
-                        </Button>
-                    </StackPanel>
-                </controls:PageHeader.Actions>
-            </controls:PageHeader>
-
-            <TextBlock Text="Fill in only what you have. Each value is saved as you type."
-                       Style="{StaticResource CaptionTextStyle}"
-                       Margin="0,0,0,12" />
-
+            <!-- A heading per group, then a card per metric with its latest value; a card opens the value dialog. -->
             <ItemsControl ItemsSource="{Binding Groups}"
                           Focusable="False">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <controls:SectionCard>
-                            <controls:SectionCard.Header>
-                                <StackPanel Orientation="Horizontal">
-                                    <materialDesign:PackIcon Kind="{Binding Icon}"
-                                                             Width="22"
-                                                             Height="22"
-                                                             Foreground="{DynamicResource MaterialDesign.Brush.Primary}"
-                                                             VerticalAlignment="Center"
-                                                             Margin="0,0,10,0" />
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal"
+                                        Margin="0,8,0,12">
+                                <materialDesign:PackIcon Kind="{Binding Icon}"
+                                                         Width="22"
+                                                         Height="22"
+                                                         Foreground="{DynamicResource MaterialDesign.Brush.Primary}"
+                                                         VerticalAlignment="Center"
+                                                         Margin="0,0,10,0" />
 
-                                    <TextBlock Text="{Binding Name}"
-                                               FontWeight="SemiBold"
-                                               VerticalAlignment="Center" />
-                                </StackPanel>
-                            </controls:SectionCard.Header>
-
-                            <StackPanel Margin="0,4,0,0">
-                                <ItemsControl ItemsSource="{Binding Numbers}"
-                                              ItemTemplate="{StaticResource NumberEntryTemplate}"
-                                              Focusable="False"
-                                              Margin="0,0,-24,0">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <UniformGrid Columns="3" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                </ItemsControl>
-
-                                <ItemsControl ItemsSource="{Binding Notes}"
-                                              ItemTemplate="{StaticResource NoteEntryTemplate}"
-                                              Focusable="False" />
+                                <TextBlock Text="{Binding Name}"
+                                           Style="{StaticResource SubtitleTextStyle}"
+                                           VerticalAlignment="Center" />
                             </StackPanel>
-                        </controls:SectionCard>
+
+                            <ItemsControl ItemsSource="{Binding Cards}"
+                                          Focusable="False"
+                                          Margin="0,0,-16,0">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="3" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource CardButtonStyle}"
+                                                Command="{Binding DataContext.AddCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding Metric}"
+                                                AutomationProperties.Name="{Binding Metric.Text, StringFormat=Log {0}}">
+                                            <controls:FeatureCard Icon="{Binding DataContext.Icon, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                  Title="{Binding Metric.Text}">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Value}"
+                                                               Style="{StaticResource HeadlineTextStyle}"
+                                                               TextTrimming="CharacterEllipsis" />
+
+                                                    <TextBlock Text="{Binding Hint}"
+                                                               Style="{StaticResource BodyTextStyle}"
+                                                               TextWrapping="Wrap" />
+                                                </StackPanel>
+                                            </controls:FeatureCard>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

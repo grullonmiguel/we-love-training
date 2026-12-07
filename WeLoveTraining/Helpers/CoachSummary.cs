@@ -168,7 +168,12 @@ public static class CoachSummary
                 var line = metric.Weekly == WeeklyFigure.Notes ? Notes(metric, weekStart, entries) : Figure(metric, weekStart, entries);
                 if (line is null)
                 {
-                    unlogged.Add(metric.Text);
+                    // Optional measurements are taken now and then, so a week without one isn't worth mentioning.
+                    if (metric.Group != Metrics.MeasurementsGroup)
+                    {
+                        unlogged.Add(metric.Text);
+                    }
+
                     continue;
                 }
 
