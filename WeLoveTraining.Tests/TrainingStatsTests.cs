@@ -61,12 +61,8 @@ public class TrainingStatsTests
     }
 
     [Fact]
-    public void Last_weeks_end_with_this_week_and_program_schedule_follows_the_types()
+    public void Last_weeks_end_with_this_week()
     {
         Assert.Equal(Weeks2, Weeks.Last(2, new DateOnly(2026, 12, 2), DayOfWeek.Monday));
-        Assert.Equal(
-            [(new DateOnly(2026, 11, 2), "Carga"), (new DateOnly(2026, 11, 9), "CHOQUE")],
-            Weeks.ProgramSchedule(new DateOnly(2026, 11, 2), "Carga, CHOQUE"));
-        Assert.Empty(Weeks.ProgramSchedule(null, "Carga"));
     }
 }

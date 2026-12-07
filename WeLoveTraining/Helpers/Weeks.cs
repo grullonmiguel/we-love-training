@@ -13,29 +13,26 @@ public static class Weeks
     public static DateOnly Current(DayOfWeek firstDay) => StartOf(DateOnly.FromDateTime(DateTime.Today), firstDay);
 
     /// <summary>
-    /// "Week 4 of 8 · CHOQUE" from the program's start date and its week types in order, comma-separated.
-    /// Null when the program is not set; a short note before it starts and after it ends.
+    /// "Week 4 of 13 · 9 weeks to go" from a period's first day and length in weeks, so she sees when the next routine is
+    /// due. Null without a length; a short note before it starts and after it ends.
     /// </summary>
-    public static string? ProgramStatus(DateOnly? start, string? weekTypes, DateOnly today)
+    public static string? ProgramStatus(DateOnly start, int weeks, DateOnly today)
     {
-        var types = SplitTypes(weekTypes);
-        if (start is not { } first || types.Length == 0)
+        if (weeks <= 0)
         {
             return null;
         }
 
-        if (today < first)
+        if (today < start)
         {
-            return $"Program starts {first.ToString("MMM d", CultureInfo.CurrentCulture)}";
+            return $"Starts {start.ToString("MMM d", CultureInfo.CurrentCulture)}";
         }
 
-        var week = (today.DayNumber - first.DayNumber) / 7;
-        return week < types.Length ? $"Week {week + 1} of {types.Length} · {types[week]}" : $"{types.Length}-week program done";
+        var week = (today.DayNumber - start.DayNumber) / 7;
+        var left = weeks - week - 1;
+        return week >= weeks ? $"{weeks}-week period done"
+            : $"Week {week + 1} of {weeks} · {left switch { 0 => "last week", 1 => "1 week to go", _ => $"{left} weeks to go" }}";
     }
-
-    /// <summary>Each program week's first day and type, in order; empty when the program is not set.</summary>
-    public static IReadOnlyList<(DateOnly Start, string Type)> ProgramSchedule(DateOnly? start, string? weekTypes) =>
-        start is { } first ? SplitTypes(weekTypes).Select((type, i) => (first.AddDays(7 * i), type)).ToList() : [];
 
     /// <summary>The start of each of the last <paramref name="count"/> weeks, oldest first, ending with the week holding <paramref name="today"/>.</summary>
     public static IReadOnlyList<DateOnly> Last(int count, DateOnly today, DayOfWeek firstDay)
@@ -44,7 +41,7 @@ public static class Weeks
         return Enumerable.Range(0, count).Select(i => current.AddDays(-7 * (count - 1 - i))).ToList();
     }
 
-    /// <summary>The week types in order, from her comma-separated list.</summary>
+    /// <summary>The week types in order, from the comma-separated list older settings files kept; only their count is used now.</summary>
     public static string[] SplitTypes(string? weekTypes) =>
         (weekTypes ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 }

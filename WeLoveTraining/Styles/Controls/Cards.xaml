@@ -20,6 +20,44 @@
         <Setter Property="Margin" Value="0,0,0,16" />
     </Style>
     <!--
+        CHEVRON TOGGLE: a round 32 px button with a chevron, up when checked (open) and down when not. SectionCard's
+        collapse button and the routine cards on Training use it.
+    -->
+    <Style x:Key="ChevronToggleButtonStyle" TargetType="{x:Type ToggleButton}">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{StaticResource AppSubtleForegroundBrush}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ToggleButton}">
+                    <Grid Background="Transparent">
+                        <Border x:Name="Hover" CornerRadius="16" Background="{StaticResource CaptionHoverBrush}" Visibility="Collapsed" />
+                        <materialDesign:PackIcon x:Name="Chevron"
+                                                 Kind="ChevronUp"
+                                                 Width="22"
+                                                 Height="22"
+                                                 HorizontalAlignment="Center"
+                                                 VerticalAlignment="Center"
+                                                 Foreground="{TemplateBinding Foreground}" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Hover" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Hover" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="False">
+                            <Setter TargetName="Chevron" Property="Kind" Value="ChevronDown" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--
         SECTION CARD (Controls/SectionCard.cs). The flat white card of ContentCardStyle with a title row: the Header on the
         left and a chevron toggle at the top right. Collapsed, only the title row is left (the content is not laid out).
     -->
@@ -41,37 +79,11 @@
                                 <ToggleButton x:Name="Toggle"
                                               HorizontalAlignment="Right"
                                               VerticalAlignment="Center"
-                                              Width="32"
-                                              Height="32"
-                                              Cursor="Hand"
                                               Focusable="False"
-                                              Foreground="{StaticResource AppSubtleForegroundBrush}"
                                               ToolTip="Collapse"
                                               AutomationProperties.Name="Collapse or expand section"
-                                              IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
-                                    <ToggleButton.Template>
-                                        <ControlTemplate TargetType="{x:Type ToggleButton}">
-                                            <Grid Background="Transparent">
-                                                <Border x:Name="Hover" CornerRadius="16" Background="{StaticResource CaptionHoverBrush}" Visibility="Collapsed" />
-                                                <materialDesign:PackIcon x:Name="Chevron"
-                                                                         Kind="ChevronUp"
-                                                                         Width="22"
-                                                                         Height="22"
-                                                                         HorizontalAlignment="Center"
-                                                                         VerticalAlignment="Center"
-                                                                         Foreground="{TemplateBinding Foreground}" />
-                                            </Grid>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="Hover" Property="Visibility" Value="Visible" />
-                                                </Trigger>
-                                                <Trigger Property="IsChecked" Value="False">
-                                                    <Setter TargetName="Chevron" Property="Kind" Value="ChevronDown" />
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </ToggleButton.Template>
-                                </ToggleButton>
+                                              Style="{StaticResource ChevronToggleButtonStyle}"
+                                              IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" />
                             </Grid>
                             <ContentPresenter x:Name="Body" Margin="20,4,20,6" />
                         </DockPanel>

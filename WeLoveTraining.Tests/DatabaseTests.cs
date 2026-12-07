@@ -17,13 +17,15 @@ public class DatabaseTests
     }
 
     [Fact]
-    public void Weekly_answers_move_to_the_log_with_water_in_glasses()
+    public void Weekly_answers_move_to_the_log_and_week_types_become_a_length()
     {
         var path = NewFile(
             """
             CREATE TABLE check_ins (id INTEGER PRIMARY KEY, week_start TEXT);
             CREATE TABLE check_in_answers (check_in_id INTEGER, question_key TEXT, value TEXT);
             CREATE TABLE hevy_exercise_templates (id TEXT);
+            CREATE TABLE routine_periods (id INTEGER PRIMARY KEY, name TEXT, starts_on TEXT, week_types TEXT NOT NULL);
+            INSERT INTO routine_periods VALUES (1, 'Program', '2026-11-02', 'Intro, Carga, CHOQUE'), (2, 'Open', '2027-01-04', ' ');
             INSERT INTO check_ins VALUES (1, '2026-11-30');
             INSERT INTO check_in_answers VALUES (1, 'body_weight', '146.5'), (1, 'water', '2'), (1, 'waist', NULL), (1, 'energy', '4');
             PRAGMA user_version = 5;
@@ -34,6 +36,7 @@ public class DatabaseTests
             Assert.Equal(
                 [("body_weight", "2026-11-30", "146.5"), ("water", "2026-11-30", "8")],
                 connection.Query<(string, string, string)>("SELECT key, measured_on, value FROM measurements ORDER BY key;"));
+            Assert.Equal([3L, 0L], connection.Query<long>("SELECT weeks FROM routine_periods ORDER BY id;")); // one week per old week type
         }
 
         SqliteConnection.ClearAllPools();

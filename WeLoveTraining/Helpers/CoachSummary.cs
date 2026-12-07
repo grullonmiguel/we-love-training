@@ -100,7 +100,7 @@ public static class CoachSummary
         text.AppendLine("Training (logged in Hevy)");
         if (training.Period is { } period)
         {
-            var status = Weeks.ProgramStatus(period.StartsOn, period.WeekTypes, weekStart);
+            var status = Weeks.ProgramStatus(period.StartsOn, period.Weeks, weekStart);
             text.AppendLine(Invariant, $"- Routine period: {period.Name}, {RoutinePeriods.Dates(period)}{(status is null ? string.Empty : $" ({status})")}");
         }
 

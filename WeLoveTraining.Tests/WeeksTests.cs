@@ -15,17 +15,16 @@ public class WeeksTests
     }
 
     [Fact]
-    public void ProgramStatus_names_the_week_and_its_type()
+    public void ProgramStatus_counts_down_the_weeks_left()
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         var start = new DateOnly(2026, 11, 2);
-        const string types = "Intro, Carga , Carga,CHOQUE";
 
-        Assert.Null(Weeks.ProgramStatus(null, types, start));
-        Assert.Null(Weeks.ProgramStatus(start, " , ", start));
-        Assert.Equal("Program starts Nov 2", Weeks.ProgramStatus(start, types, start.AddDays(-1)));
-        Assert.Equal("Week 1 of 4 · Intro", Weeks.ProgramStatus(start, types, start.AddDays(6)));
-        Assert.Equal("Week 4 of 4 · CHOQUE", Weeks.ProgramStatus(start, types, start.AddDays(27)));
-        Assert.Equal("4-week program done", Weeks.ProgramStatus(start, types, start.AddDays(28)));
+        Assert.Null(Weeks.ProgramStatus(start, 0, start));
+        Assert.Equal("Starts Nov 2", Weeks.ProgramStatus(start, 4, start.AddDays(-1)));
+        Assert.Equal("Week 1 of 4 · 3 weeks to go", Weeks.ProgramStatus(start, 4, start.AddDays(6)));
+        Assert.Equal("Week 3 of 4 · 1 week to go", Weeks.ProgramStatus(start, 4, start.AddDays(14)));
+        Assert.Equal("Week 4 of 4 · last week", Weeks.ProgramStatus(start, 4, start.AddDays(27)));
+        Assert.Equal("4-week period done", Weeks.ProgramStatus(start, 4, start.AddDays(28)));
     }
 }

@@ -7,8 +7,8 @@ namespace WeLoveTraining.Helpers;
 public static class RoutinePeriods
 {
     /// <summary>
-    /// Fills in each period's end (oldest first): one week per week type, cut short by the next period's start.
-    /// A period with no week types lasts until the next one (or for good, if it is the last).
+    /// Fills in each period's end (oldest first): its length in weeks, cut short by the next period's start.
+    /// A period with no length lasts until the next one (or for good, if it is the last).
     /// </summary>
     public static IReadOnlyList<RoutinePeriod> WithEnds(IReadOnlyList<RoutinePeriod> periods)
     {
@@ -25,6 +25,17 @@ public static class RoutinePeriods
     /// <summary>The one to show first: the current period, else the latest one started (finished), else the next one coming.</summary>
     public static RoutinePeriod? Shown(IReadOnlyList<RoutinePeriod> periods, DateOnly today) =>
         Current(periods, today) ?? periods.LastOrDefault(p => p.StartsOn <= today) ?? periods.FirstOrDefault();
+
+    /// <summary>
+    /// The id of the routine after the one she did last, in her order, back to the first after the last one. The first when she hasn't
+    /// done any of them (a new period, or a workout started without a routine).
+    /// </summary>
+    public static string? Next(IReadOnlyList<string> routineIds, string? lastRoutineId) =>
+        routineIds.Count == 0 ? null : routineIds[(routineIds.ToList().IndexOf(lastRoutineId ?? string.Empty) + 1) % routineIds.Count];
+
+    /// <summary>The period sync copies routines into: the one running today, else the next one to start.</summary>
+    public static RoutinePeriod? ForRoutines(IReadOnlyList<RoutinePeriod> periods, DateOnly today) =>
+        Current(periods, today) ?? periods.FirstOrDefault(p => p.StartsOn > today);
 
     /// <summary>"Nov 2 – Dec 27, 2026", or "from Nov 2, 2026" for a period with no end.</summary>
     public static string Dates(RoutinePeriod period) =>
@@ -68,11 +79,8 @@ public static class RoutinePeriods
         _ => "1 set",
     };
 
-    private static DateOnly Length(RoutinePeriod period)
-    {
-        var weeks = Weeks.SplitTypes(period.WeekTypes).Length;
-        return weeks == 0 ? DateOnly.MaxValue : period.StartsOn.AddDays((7 * weeks) - 1);
-    }
+    private static DateOnly Length(RoutinePeriod period) =>
+        period.Weeks <= 0 ? DateOnly.MaxValue : period.StartsOn.AddDays((7 * period.Weeks) - 1);
 
     private static DateOnly Min(DateOnly a, DateOnly b) => a < b ? a : b;
 }

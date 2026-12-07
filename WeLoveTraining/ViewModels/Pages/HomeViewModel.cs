@@ -72,11 +72,11 @@ public sealed partial class HomeViewModel : PageViewModelBase
 
     public string WeekLabel => $"Week of {Weeks.Current(_settings.Current.WeekStartDay):dddd, MMMM d}";
 
-    /// <summary>"Program 2 · Week 4 of 8 · CHOQUE" from the routine period shown on Training, or null when there is none.</summary>
+    /// <summary>"Program 2 · Week 4 of 8 · 4 weeks to go" from the routine period shown on Training, or null when there is none.</summary>
     [ObservableProperty]
     private string? programStatus;
 
-    /// <summary>"2 of 3": this week's sessions against her strength-day target.</summary>
+    /// <summary>"2 this week": sessions logged in Hevy this week.</summary>
     [ObservableProperty]
     private string trainingSessions = string.Empty;
 
@@ -319,26 +319,33 @@ public sealed partial class HomeViewModel : PageViewModelBase
         try
         {
             var firstDay = _settings.Current.WeekStartDay;
-            (_weightDays, _waistDays, _hipsDays, var workouts, var lastSync, var periods) = await Task.Run(() =>
-                (_store.History(Metrics.BodyWeightKey),
-                 _store.History(Metrics.WaistKey),
-                 _store.History(Metrics.HipsKey),
-                 _training.Workouts(week.AddDays(-56), week.AddDays(6)),
-                 _hevy.LastSync(),
-                 _routines.Periods()));
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            (_weightDays, _waistDays, _hipsDays, var workouts, var lastSync, var periods, var nextRoutine) = await Task.Run(() =>
+            {
+                var all = _routines.Periods();
+                var routines = RoutinePeriods.ForRoutines(all, today) is { } current ? _routines.Routines(current.Id) : [];
+                var next = RoutinePeriods.Next(routines.Select(r => r.Id).ToList(), _routines.LastRoutineId());
+                return (_store.History(Metrics.BodyWeightKey),
+                        _store.History(Metrics.WaistKey),
+                        _store.History(Metrics.HipsKey),
+                        _training.Workouts(week.AddDays(-56), week.AddDays(6)),
+                        _hevy.LastSync(),
+                        all,
+                        routines.FirstOrDefault(r => r.Id == next)?.Title);
+            });
             var weights = Helpers.WeightTrend.Build(_weightDays, firstDay);
             var waist = Helpers.WeightTrend.Build(_waistDays, firstDay);
             var hips = Helpers.WeightTrend.Build(_hipsDays, firstDay);
             ShowEntries();
 
-            var today = DateOnly.FromDateTime(DateTime.Today);
-            ProgramStatus = RoutinePeriods.Shown(periods, today) is { } period && Weeks.ProgramStatus(period.StartsOn, period.WeekTypes, today) is { } status
+            ProgramStatus = RoutinePeriods.Shown(periods, today) is { } period && Weeks.ProgramStatus(period.StartsOn, period.Weeks, today) is { } status
                 ? $"{period.Name} · {status}"
                 : null;
 
             var sessions = TrainingStats.SessionsPerWeek(workouts, [week], firstDay)[0];
             TrainingSessions = $"{sessions} this week";
-            TrainingNote = HomeSummary.TrainingNote(workouts.Count > 0 ? workouts.Max(w => w.Date) : null, today, _training.IsSample, lastSync);
+            TrainingNote = HomeSummary.TrainingNote(workouts.Count > 0 ? workouts.Max(w => w.Date) : null, today, _training.IsSample, lastSync)
+                + (nextRoutine is null ? string.Empty : $" Next: {nextRoutine}.");
 
             if (weights.Count > 0)
             {

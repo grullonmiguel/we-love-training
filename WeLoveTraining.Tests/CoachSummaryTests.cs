@@ -55,8 +55,8 @@ public class CoachSummaryTests
     [Fact]
     public void Build_includes_training_from_hevy_and_leaves_it_out_without()
     {
-        // Week is Nov 30; the period started Nov 2 with 8 week types, so this is its week 5.
-        var period = new WeLoveTraining.Services.Interfaces.RoutinePeriod(1, "Program 2", new DateOnly(2026, 11, 2), "Intro, Carga, Carga, CHOQUE, Descarga, Carga, CHOQUE, Descarga", new DateOnly(2026, 12, 27));
+        // Week is Nov 30; the period started Nov 2 for 8 weeks, so this is its week 5.
+        var period = new WeLoveTraining.Services.Interfaces.RoutinePeriod(1, "Program 2", new DateOnly(2026, 11, 2), 8, new DateOnly(2026, 12, 27));
         Workout Session(int daysFromWeek, params WorkoutSet[] sets) => new(Week.AddDays(daysFromWeek), sets);
         var training = new CoachTraining(
             period,
@@ -71,7 +71,7 @@ public class CoachSummaryTests
 
         var text = CoachSummary.Build(Week, [], new AppSettings(), [], training: training);
 
-        Assert.Contains("- Routine period: Program 2, Nov 2 – Dec 27, 2026 (Week 5 of 8 · Descarga)", text);
+        Assert.Contains("- Routine period: Program 2, Nov 2 – Dec 27, 2026 (Week 5 of 8 · 3 weeks to go)", text);
         Assert.Contains("- Strength sessions this week: 2 (Mon Nov 30, Wed Dec 2)", text);
         Assert.Contains("- Hip thrust: top set 135 lbs × 8 (best earlier in this period: 130 lbs)", text);
         Assert.Contains("- Squat: top set 95 lbs × 8 (first time in this period)", text);

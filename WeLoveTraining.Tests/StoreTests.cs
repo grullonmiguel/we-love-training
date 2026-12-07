@@ -193,14 +193,14 @@ public sealed class StoreTests : IDisposable
         var store = new RoutineStore(_database, settings);
 
         var program = Assert.Single(store.Periods());
-        Assert.Equal(("Program", new DateOnly(2026, 11, 2), "Intro, Carga, Carga, CHOQUE", new DateOnly(2026, 11, 29)), (program.Name, program.StartsOn, program.WeekTypes, program.EndsOn));
+        Assert.Equal(("Program", new DateOnly(2026, 11, 2), 4, new DateOnly(2026, 11, 29)), (program.Name, program.StartsOn, program.Weeks, program.EndsOn));
         Assert.Null(settings.Current.ProgramStart);
         Assert.Null(settings.Current.ProgramWeeks);
         Assert.Equal(1, settings.Saves);
 
         store.Save(program with { Name = "Program 1" });
-        store.Save(new RoutinePeriod(0, " Program 2 ", new DateOnly(2026, 11, 23), "Carga", DateOnly.MaxValue));
-        var ex = Assert.Throws<InvalidOperationException>(() => store.Save(new RoutinePeriod(0, "Again", new DateOnly(2026, 11, 23), "Carga", DateOnly.MaxValue)));
+        store.Save(new RoutinePeriod(0, " Program 2 ", new DateOnly(2026, 11, 23), 1, DateOnly.MaxValue));
+        var ex = Assert.Throws<InvalidOperationException>(() => store.Save(new RoutinePeriod(0, "Again", new DateOnly(2026, 11, 23), 1, DateOnly.MaxValue)));
         Assert.Contains("Another period starts on that day", ex.Message);
 
         var periods = store.Periods();
@@ -210,17 +210,26 @@ public sealed class StoreTests : IDisposable
 #pragma warning restore CS0618
 
     [Fact]
-    public void Routine_snapshots_replace_and_sessions_count_by_routine()
+    public void Routine_snapshots_keep_her_order_and_sessions_count_by_routine()
     {
         var store = new RoutineStore(_database, new FakeSettings());
-        store.Save(new RoutinePeriod(0, "P", new DateOnly(2026, 11, 2), "A", DateOnly.MaxValue));
+        store.Save(new RoutinePeriod(0, "P", new DateOnly(2026, 11, 2), 1, DateOnly.MaxValue));
         var id = store.Periods()[0].Id;
         HevyRoutine Routine(string rid) => new(rid, rid, null, DateTimeOffset.UnixEpoch, []);
 
         store.SaveRoutines(id, [Routine("b"), Routine("a")]);
         Assert.Equal(["b", "a"], store.Routines(id).Select(r => r.Id));
-        store.SaveRoutines(id, [Routine("a")]);
-        Assert.Equal(["a"], store.Routines(id).Select(r => r.Id));
+
+        store.MoveRoutine(id, "a", -1);
+        store.MoveRoutine(id, "a", -1); // already first: nothing happens
+        Assert.Equal(["a", "b"], store.Routines(id).Select(r => r.Id));
+
+        // A sync in Hevy's order keeps hers; a new routine goes last, a removed one goes away.
+        store.SaveRoutines(id, [Routine("c"), Routine("b"), Routine("a")]);
+        Assert.Equal(["a", "b", "c"], store.Routines(id).Select(r => r.Id));
+        store.SaveRoutines(id, [Routine("c"), Routine("a")]);
+        Assert.Equal(["a", "c"], store.Routines(id).Select(r => r.Id));
+        Assert.Null(store.LastRoutineId());
 
         HevyWorkout Workout(string wid, string? routine, int day) =>
             new(wid, wid, routine, new DateTimeOffset(new DateTime(2026, 11, day, 9, 0, 0, DateTimeKind.Local)), DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, []);
@@ -230,5 +239,6 @@ public sealed class StoreTests : IDisposable
         Assert.Equal(2, sessions["a"]);
         Assert.Equal(1, sessions[""]);
         Assert.Equal(3, store.SessionsByRoutine(new DateOnly(2026, 11, 2), DateOnly.MaxValue)["a"]);
+        Assert.Equal("a", store.LastRoutineId()); // w4 on Nov 9 is the latest with a routine
     }
 }

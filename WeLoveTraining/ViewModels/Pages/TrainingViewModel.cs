@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -20,15 +21,33 @@ namespace WeLoveTraining.ViewModels.Pages;
 /// <summary>One exercise of a routine: its name, its sets in words ("3 × 8–12 reps · rest 1:30"), the coach's notes, the video link found in them and Hevy's picture of it.</summary>
 public sealed record RoutineLine(string Title, string Sets, string? Notes, Uri? Video, Uri? Picture);
 
-/// <summary>One routine as saved for a period, with how many workouts were started from it in that period.</summary>
-public sealed record RoutineCard(string Title, string Done, IReadOnlyList<RoutineLine> Exercises);
+/// <summary>
+/// One routine as saved for a period, with how many workouts were started from it in that period. The next one to do starts
+/// open; the others show their title only until she opens them.
+/// </summary>
+public sealed partial class RoutineCard(string id, string title, string done, bool isNext, IReadOnlyList<RoutineLine> exercises) : ObservableObject
+{
+    public string Id { get; } = id;
+
+    public string Title { get; } = title;
+
+    public string Done { get; } = done;
+
+    public IReadOnlyList<RoutineLine> Exercises { get; } = exercises;
+
+    [ObservableProperty]
+    private bool isNext = isNext;
+
+    [ObservableProperty]
+    private bool isExpanded = isNext;
+}
 
 /// <summary>A period in the list of periods: its name, dates, and workouts done.</summary>
 public sealed record PeriodItem(RoutinePeriod Period, string Name, string Dates, string Workouts);
 
 /// <summary>
 /// Strength and consistency over the last 8 weeks: sessions per week against her target, the top weight of the exercise she
-/// picks (with the program's week types shaded behind it), the gain per exercise from its first to its latest week, weekly
+/// picks (with each routine period shaded behind it), the gain per exercise from its first to its latest week, weekly
 /// volume by muscle group, and a calendar of the days she trained. The workouts come from <see cref="ITrainingLog"/>, which
 /// is synced from Hevy (or sample data, which the page says, when <see cref="SampleTrainingLog"/> is registered). Fresh on every visit.
 /// </summary>
@@ -92,12 +111,12 @@ public sealed partial class TrainingViewModel : PageViewModelBase
     [ObservableProperty]
     private string? periodTitle;
 
-    /// <summary>"Week 4 of 8 · CHOQUE · 11 of 24 workouts", or how to start when there is no period.</summary>
+    /// <summary>"Week 4 of 8 · 4 weeks to go · 11 workouts", or how to start when there is no period.</summary>
     [ObservableProperty]
-    private string periodStatus = "No routine period yet. Add the coach's program with its first day and week types.";
+    private string periodStatus = "No routine period yet. Add one with its first day and how many weeks it lasts.";
 
     [ObservableProperty]
-    private IReadOnlyList<RoutineCard> routineCards = [];
+    private ObservableCollection<RoutineCard> routineCards = [];
 
     /// <summary>Why no routines show, or null when some do.</summary>
     [ObservableProperty]
@@ -345,29 +364,34 @@ public sealed partial class TrainingViewModel : PageViewModelBase
         var today = Today;
         try
         {
-            var (routines, sessions, items, pictures) = await Task.Run(() =>
+            var (routines, sessions, items, pictures, lastRoutine) = await Task.Run(() =>
             {
                 // Workouts up to today: a period still running isn't short of the weeks still to come.
                 var done = _periods.ToDictionary(p => p.Id, p => p.StartsOn > today ? 0 : _routines.SessionsByRoutine(p.StartsOn, Min(p.EndsOn, today)).Values.Sum());
                 var thumbnails = _hevy.ExerciseTemplates().ToDictionary(t => t.Id, t => t.ThumbnailUrl);
-                return (_routines.Routines(period.Id), _routines.SessionsByRoutine(period.StartsOn, Min(period.EndsOn, today)), done, thumbnails);
+                return (_routines.Routines(period.Id), _routines.SessionsByRoutine(period.StartsOn, Min(period.EndsOn, today)), done, thumbnails, _routines.LastRoutineId());
             });
+
+            // "Next" only for the period she is following now (or about to start), not for one looked back at.
+            _lastRoutineId = RoutinePeriods.ForRoutines(_periods, today)?.Id == period.Id ? lastRoutine ?? string.Empty : null;
+            var next = _lastRoutineId is null ? null : RoutinePeriods.Next(routines.Select(r => r.Id).ToList(), _lastRoutineId);
 
             string Workouts(RoutinePeriod p) => items[p.Id] == 1 ? "1 workout" : $"{items[p.Id]} workouts";
 
             PeriodTitle = $"{period.Name} · {RoutinePeriods.Dates(period)}";
-            var status = Weeks.ProgramStatus(period.StartsOn, period.WeekTypes, today);
+            var status = Weeks.ProgramStatus(period.StartsOn, period.Weeks, today);
             PeriodStatus = string.Join(" · ", new[] { status, period.StartsOn > today ? null : Workouts(period) }.Where(s => s is not null));
-            RoutineCards = routines
+            RoutineCards = new(routines
                 .Select(r => new RoutineCard(
+                    r.Id,
                     r.Title,
                     sessions.GetValueOrDefault(r.Id) switch { 0 => "Not done yet", 1 => "Done once", var n => $"Done {n} times" },
+                    r.Id == next,
                     r.Exercises.Select(e =>
                     {
                         var (notes, video) = NoteLinks.Split(e.Notes);
                         return new RoutineLine(e.Title, RoutinePeriods.Sets(e), notes, video, Picture(pictures.GetValueOrDefault(e.ExerciseTemplateId)));
-                    }).ToList()))
-                .ToList();
+                    }).ToList())));
             RoutinesEmptyText = routines.Count > 0 ? null
                 : period.Contains(today) ? "No routines saved for this period yet. Sync with Hevy to save the routines you follow now."
                 : "No routines were saved for this period.";
@@ -381,6 +405,42 @@ public sealed partial class TrainingViewModel : PageViewModelBase
     }
 
     private static DateOnly Min(DateOnly a, DateOnly b) => a < b ? a : b;
+
+    // The routine of her latest workout ("" for none) while the shown period is the one she follows; null otherwise.
+    private string? _lastRoutineId;
+
+    [RelayCommand]
+    private Task MoveRoutineUpAsync(RoutineCard card) => MoveRoutineAsync(card, -1);
+
+    [RelayCommand]
+    private Task MoveRoutineDownAsync(RoutineCard card) => MoveRoutineAsync(card, 1);
+
+    // Moves the card in place, so every card stays open or closed as she left it.
+    private async Task MoveRoutineAsync(RoutineCard card, int offset)
+    {
+        var from = RoutineCards.IndexOf(card);
+        var to = from + offset;
+        if (ShownPeriod is not { } period || from < 0 || to < 0 || to >= RoutineCards.Count)
+        {
+            return;
+        }
+
+        try
+        {
+            await Task.Run(() => _routines.MoveRoutine(period.Id, card.Id, offset));
+            RoutineCards.Move(from, to);
+            var next = _lastRoutineId is null ? null : RoutinePeriods.Next(RoutineCards.Select(c => c.Id).ToList(), _lastRoutineId);
+            foreach (var each in RoutineCards)
+            {
+                each.IsNext = each.Id == next;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Could not move routine {Id}", card.Id);
+            _snackbar.Show("Could not move the routine. Try again.");
+        }
+    }
 
     // Only https, so the data can't point the app at a file or a network share.
     // shortcut: loaded from Hevy each time, so no pictures offline; keep copies in the data folder if that matters.
@@ -436,18 +496,16 @@ public sealed partial class TrainingViewModel : PageViewModelBase
         };
     }
 
-    // One band per week of each routine period, its type written at the top; the same type gets the same shade.
+    // One band per routine period, its name written at the top; neighbours alternate shades. An open-ended one runs to today.
     private RectangularSection[] ProgramBands(SKColor color)
     {
-        var schedule = _periods.SelectMany(p => Weeks.ProgramSchedule(p.StartsOn, p.WeekTypes).Where(w => w.Start <= p.EndsOn)).ToList();
-        var types = schedule.Select(s => s.Type).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        return schedule
-            .Select(s => new RectangularSection
+        return _periods
+            .Select((p, i) => new RectangularSection
             {
-                Xi = s.Start.ToDateTime(TimeOnly.MinValue).Ticks,
-                Xj = s.Start.AddDays(7).ToDateTime(TimeOnly.MinValue).Ticks,
-                Fill = new SolidColorPaint(color.WithAlpha((byte)(12 + (types.FindIndex(t => string.Equals(t, s.Type, StringComparison.OrdinalIgnoreCase)) % 3 * 14)))),
-                Label = s.Type,
+                Xi = p.StartsOn.ToDateTime(TimeOnly.MinValue).Ticks,
+                Xj = (p.EndsOn == DateOnly.MaxValue ? Today : p.EndsOn).AddDays(1).ToDateTime(TimeOnly.MinValue).Ticks,
+                Fill = new SolidColorPaint(color.WithAlpha((byte)(12 + (i % 2 * 14)))),
+                Label = p.Name,
                 LabelSize = 12,
                 LabelPaint = new SolidColorPaint(color.WithAlpha(200)),
             })

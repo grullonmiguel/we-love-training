@@ -21,8 +21,8 @@ public sealed class RoutineStore(IDatabase database, ISettingsService settings) 
         CarryOverFromSettings();
         using var connection = database.Open();
         return RoutinePeriods.WithEnds(connection
-            .Query<(long Id, string Name, string StartsOn, string WeekTypes)>("SELECT id, name, starts_on, week_types FROM routine_periods;")
-            .Select(r => new RoutinePeriod(r.Id, r.Name, Day(r.StartsOn), r.WeekTypes, DateOnly.MaxValue))
+            .Query<(long Id, string Name, string StartsOn, long Weeks)>("SELECT id, name, starts_on, weeks FROM routine_periods;")
+            .Select(r => new RoutinePeriod(r.Id, r.Name, Day(r.StartsOn), (int)r.Weeks, DateOnly.MaxValue))
             .ToList());
     }
 
@@ -30,13 +30,13 @@ public sealed class RoutineStore(IDatabase database, ISettingsService settings) 
     {
         CarryOverFromSettings();
         using var connection = database.Open();
-        var values = new { period.Id, name = period.Name.Trim(), startsOn = Format(period.StartsOn), weekTypes = period.WeekTypes.Trim() };
+        var values = new { period.Id, name = period.Name.Trim(), startsOn = Format(period.StartsOn), weeks = period.Weeks };
         try
         {
             connection.Execute(
                 period.Id == 0
-                    ? "INSERT INTO routine_periods (name, starts_on, week_types) VALUES (@name, @startsOn, @weekTypes);"
-                    : "UPDATE routine_periods SET name = @name, starts_on = @startsOn, week_types = @weekTypes WHERE id = @Id;",
+                    ? "INSERT INTO routine_periods (name, starts_on, week_types, weeks) VALUES (@name, @startsOn, '', @weeks);"
+                    : "UPDATE routine_periods SET name = @name, starts_on = @startsOn, weeks = @weeks WHERE id = @Id;",
                 values);
         }
         catch (SqliteException ex) when (ex.SqliteErrorCode == 19) // SQLITE_CONSTRAINT: starts_on is unique
@@ -58,12 +58,48 @@ public sealed class RoutineStore(IDatabase database, ISettingsService settings) 
     {
         using var connection = database.Open();
         using var transaction = connection.BeginTransaction();
+        var places = connection
+            .Query<(string Id, long Position)>("SELECT routine_id, position FROM routine_snapshots WHERE period_id = @periodId;", new { periodId }, transaction)
+            .ToDictionary(r => r.Id, r => r.Position);
+        var ordered = routines
+            .Select((r, i) => (Routine: r, Place: places.TryGetValue(r.Id, out var place) ? place : long.MaxValue, Given: i))
+            .OrderBy(r => r.Place).ThenBy(r => r.Given)
+            .Select(r => r.Routine);
         connection.Execute("DELETE FROM routine_snapshots WHERE period_id = @periodId;", new { periodId }, transaction);
         connection.Execute(
             "INSERT INTO routine_snapshots (period_id, routine_id, position, json) VALUES (@periodId, @id, @position, @json);",
-            routines.Select((r, i) => new { periodId, id = r.Id, position = i, json = JsonSerializer.Serialize(r) }),
+            ordered.Select((r, i) => new { periodId, id = r.Id, position = i, json = JsonSerializer.Serialize(r) }),
             transaction);
         transaction.Commit();
+    }
+
+    public void MoveRoutine(long periodId, string routineId, int offset)
+    {
+        using var connection = database.Open();
+        using var transaction = connection.BeginTransaction();
+        var ids = connection
+            .Query<string>("SELECT routine_id FROM routine_snapshots WHERE period_id = @periodId ORDER BY position;", new { periodId }, transaction)
+            .ToList();
+        var from = ids.IndexOf(routineId);
+        var to = from + offset;
+        if (from < 0 || to < 0 || to >= ids.Count)
+        {
+            return;
+        }
+
+        (ids[from], ids[to]) = (ids[to], ids[from]);
+        connection.Execute(
+            "UPDATE routine_snapshots SET position = @position WHERE period_id = @periodId AND routine_id = @id;",
+            ids.Select((id, i) => new { periodId, id, position = i }),
+            transaction);
+        transaction.Commit();
+    }
+
+    public string? LastRoutineId()
+    {
+        using var connection = database.Open();
+        return connection.QueryFirstOrDefault<string?>(
+            "SELECT routine_id FROM hevy_workouts WHERE routine_id IS NOT NULL ORDER BY start_time DESC LIMIT 1;");
     }
 
     public IReadOnlyDictionary<string, int> SessionsByRoutine(DateOnly from, DateOnly to)
@@ -103,10 +139,10 @@ public sealed class RoutineStore(IDatabase database, ISettingsService settings) 
                 // NOT EXISTS keeps periods already there (an earlier carry-over that couldn't clear the file).
                 connection.Execute(
                     """
-                    INSERT INTO routine_periods (name, starts_on, week_types)
-                    SELECT 'Program', @startsOn, @weekTypes WHERE NOT EXISTS (SELECT 1 FROM routine_periods);
+                    INSERT INTO routine_periods (name, starts_on, week_types, weeks)
+                    SELECT 'Program', @startsOn, '', @weeks WHERE NOT EXISTS (SELECT 1 FROM routine_periods);
                     """,
-                    new { startsOn = Format(start), weekTypes = (current.ProgramWeeks ?? string.Empty).Trim() });
+                    new { startsOn = Format(start), weeks = Weeks.SplitTypes(current.ProgramWeeks).Length });
             }
 
             current.ProgramStart = null;

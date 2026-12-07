@@ -209,10 +209,10 @@ public sealed class HevySyncTests : IDisposable
     public void Muscle_groups_read_as_words(string? hevy, string shown) => Assert.Equal(shown, HevyTrainingLog.MuscleGroup(hevy));
 
     [Fact]
-    public async Task Routines_are_copied_into_the_running_period_only()
+    public async Task Routines_are_copied_into_the_running_period_else_the_next_one()
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
-        _routines.Save(new RoutinePeriod(0, "Program 1", today.AddDays(-56), "A, B, C, D", DateOnly.MaxValue)); // ended 4 weeks ago
+        _routines.Save(new RoutinePeriod(0, "Program 1", today.AddDays(-56), 4, DateOnly.MaxValue)); // ended 4 weeks ago
         var routine = new HevyRoutine("r1", "Lower A", null, DateTimeOffset.UnixEpoch,
             [new HevyExercise("Squat", "SQ", "Demo: https://example.com", 90, null, [new HevySet("normal", null, null, null, null, new HevyRepRange(8, 12))])]);
         _hevy.Routines.Add(routine);
@@ -221,7 +221,12 @@ public sealed class HevySyncTests : IDisposable
         var ended = _routines.Periods()[0];
         Assert.Empty(_routines.Routines(ended.Id));
 
-        _routines.Save(new RoutinePeriod(0, "Program 2", today.AddDays(-7), "A, B, C, D", DateOnly.MaxValue));
+        // Between periods, the one starting tomorrow gets them.
+        _routines.Save(new RoutinePeriod(0, "Program 3", today.AddDays(1), 4, DateOnly.MaxValue));
+        await _sync.SyncAsync(cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Single(_routines.Routines(_routines.Periods()[1].Id));
+
+        _routines.Save(new RoutinePeriod(0, "Program 2", today.AddDays(-7), 4, DateOnly.MaxValue));
         await _sync.SyncAsync(cancellationToken: TestContext.Current.CancellationToken);
         var running = _routines.Periods()[1];
 

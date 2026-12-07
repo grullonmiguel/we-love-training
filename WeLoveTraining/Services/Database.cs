@@ -141,6 +141,15 @@ public sealed class Database : IDatabase
 
         // 7: the link to each exercise's picture.
         "ALTER TABLE hevy_exercise_templates ADD COLUMN thumbnail_url TEXT NULL;",
+
+        // 8: a period's length is a number of weeks instead of a list of week types (one per week). week_types stays for
+        // the rows it came from; new rows write ''. 0 weeks means it runs until the next period starts.
+        """
+        ALTER TABLE routine_periods ADD COLUMN weeks INTEGER NOT NULL DEFAULT 0;
+        UPDATE routine_periods
+        SET weeks = CASE WHEN trim(week_types) = '' THEN 0
+                         ELSE length(week_types) - length(replace(week_types, ',', '')) + 1 END;
+        """,
     ];
 
     private readonly ILogger<Database> _logger;

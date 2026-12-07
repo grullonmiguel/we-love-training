@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:controls="clr-namespace:WeLoveTraining.Controls">
-    <!-- A routine period: name, first day, week types. Save shows a problem in the error banner. -->
+    <!-- A routine period: name, first day, length in weeks. Save shows a problem in the error banner. -->
     <StackPanel MinWidth="360"
                 MaxWidth="480"
                 Margin="{StaticResource PagePadding}">
@@ -11,7 +11,7 @@
                    Style="{StaticResource SubtitleTextStyle}"
                    Margin="0,0,0,12" />
 
-        <TextBlock Text="The stretch of time you follow one set of routines, like the coach's 8-week program. A new period ends the one before it the day before it starts."
+        <TextBlock Text="The stretch of time you follow one set of routines, like a 12-week program. A new period ends the one before it the day before it starts."
                    Style="{StaticResource BodyTextStyle}"
                    TextWrapping="Wrap"
                    Margin="0,0,0,12"
@@ -37,14 +37,15 @@
                     AutomationProperties.Name="First day of the period"
                     Margin="0,0,0,12" />
 
-        <TextBlock Text="Week types, in order" Style="{StaticResource FieldLabelTextStyle}" />
+        <TextBlock Text="Length" Style="{StaticResource FieldLabelTextStyle}" />
 
         <TextBox Style="{StaticResource OutlinedTextBoxStyle}"
-                 Text="{Binding WeekTypes, UpdateSourceTrigger=PropertyChanged}"
-                 AutomationProperties.Name="Week types in order, separated by commas"
-                 materialDesign:HintAssist.Hint="Carga, Carga, CHOQUE, Descarga" />
+                 Text="{Binding Weeks, UpdateSourceTrigger=PropertyChanged, TargetNullValue=''}"
+                 AutomationProperties.Name="Length of the period in weeks"
+                 materialDesign:HintAssist.Hint="12"
+                 materialDesign:TextFieldAssist.SuffixText="weeks" />
 
-        <TextBlock Text="One per week, separated by commas. The period lasts that many weeks."
+        <TextBlock Text="About 3 months is 13 weeks. Home and Training count down the weeks left."
                    Style="{StaticResource CaptionTextStyle}"
                    TextWrapping="Wrap"
                    Margin="0,4,0,0" />

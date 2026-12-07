@@ -7,16 +7,16 @@ public class RoutinePeriodsTests
 {
     private static readonly DateOnly Nov2 = new(2026, 11, 2);
 
-    private static RoutinePeriod Period(long id, DateOnly start, string types) => new(id, $"P{id}", start, types, DateOnly.MaxValue);
+    private static RoutinePeriod Period(long id, DateOnly start, int weeks) => new(id, $"P{id}", start, weeks, DateOnly.MaxValue);
 
     [Fact]
     public void A_period_lasts_its_weeks_or_until_the_next_one()
     {
         var periods = RoutinePeriods.WithEnds(
         [
-            Period(2, Nov2.AddDays(21), "Carga, CHOQUE"), // starts a week before P1's 4 weeks are up
-            Period(1, Nov2, "Intro, Carga, CHOQUE, Descarga"),
-            Period(3, Nov2.AddDays(70), ""),
+            Period(2, Nov2.AddDays(21), 2), // starts a week before P1's 4 weeks are up
+            Period(1, Nov2, 4),
+            Period(3, Nov2.AddDays(70), 0),
         ]);
 
         Assert.Equal([1L, 2L, 3L], periods.Select(p => p.Id));
@@ -35,8 +35,8 @@ public class RoutinePeriodsTests
     [Fact]
     public void Dates_read_as_words()
     {
-        var period = RoutinePeriods.WithEnds([Period(1, Nov2, "A, B, C, D, E, F, G, H")])[0];
-        var open = RoutinePeriods.WithEnds([Period(1, Nov2, "")])[0];
+        var period = RoutinePeriods.WithEnds([Period(1, Nov2, 8)])[0];
+        var open = RoutinePeriods.WithEnds([Period(1, Nov2, 0)])[0];
 
         Assert.Equal("Nov 2 – Dec 27, 2026", RoutinePeriods.Dates(period));
         Assert.Equal("from Nov 2, 2026", RoutinePeriods.Dates(open));
@@ -54,5 +54,17 @@ public class RoutinePeriodsTests
         Assert.Equal("10 reps, 8 reps, 6 reps", RoutinePeriods.Sets(Exercise(null, Set("normal", 10), Set("normal", 8), Set("dropset", 6))));
         Assert.Equal("2 × 30 s", RoutinePeriods.Sets(Exercise(0, Set("normal", seconds: 30), Set("normal", seconds: 30))));
         Assert.Equal("1 × 10 reps", RoutinePeriods.Sets(Exercise(null, Set("normal", from: 10, to: 10))));
+    }
+
+    [Fact]
+    public void Next_follows_her_order_and_wraps_around()
+    {
+        string[] order = ["pushA", "pullA", "legsA"];
+
+        Assert.Equal("pushA", RoutinePeriods.Next(order, null)); // nothing done yet
+        Assert.Equal("pushA", RoutinePeriods.Next(order, "other")); // last workout from a routine not in this period
+        Assert.Equal("pullA", RoutinePeriods.Next(order, "pushA"));
+        Assert.Equal("pushA", RoutinePeriods.Next(order, "legsA"));
+        Assert.Null(RoutinePeriods.Next([], "pushA"));
     }
 }

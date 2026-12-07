@@ -48,8 +48,9 @@ public sealed class HevySync(IHevyClient hevy, IHevyStore store, IRoutineStore r
             }, progress);
         }
 
-        // Routines are copied into the period running today; a period that has ended keeps the routines it had.
-        if (RoutinePeriods.Current(routines.Periods(), DateOnly.FromDateTime(DateTime.Today)) is { } period)
+        // Routines are copied into the period running today, or between periods into the next one, so they show before its
+        // first day. A period that has ended keeps the routines it had.
+        if (RoutinePeriods.ForRoutines(routines.Periods(), DateOnly.FromDateTime(DateTime.Today)) is { } period)
         {
             var current = new List<HevyRoutine>();
             await ReadAllAsync("routines", page => hevy.GetRoutinesAsync(page, cancellationToken), current.AddRange, progress);
