@@ -1,0 +1,86 @@
+<UserControl x:Class="WeLoveTraining.Views.Pages.ProfileView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             xmlns:controls="clr-namespace:WeLoveTraining.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="{StaticResource PagePadding}">
+            <controls:PageHeader Title="{Binding Title}" />
+
+            <StackPanel Orientation="Horizontal"
+                        Margin="0,0,0,12">
+                <materialDesign:PackIcon Kind="CheckCircle"
+                                         Foreground="{DynamicResource MaterialDesign.Brush.Primary}"
+                                         VerticalAlignment="Center"
+                                         Margin="0,0,8,0" />
+
+                <TextBlock Text="Changes are saved as you make them."
+                           Style="{StaticResource CaptionTextStyle}"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+
+            <controls:FeatureCard Icon="AccountOutline"
+                                  Title="Your name"
+                                  Text="The Home page greets you with it."
+                                  Margin="0,0,0,16">
+                <TextBox Style="{StaticResource OutlinedTextBoxStyle}"
+                         Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}"
+                         MaxLength="40"
+                         AutomationProperties.Name="Your name" />
+            </controls:FeatureCard>
+
+            <!-- Targets: Home and Nutrition compare against these, and the day her week starts. One card each, like About's "What it does";
+                 the negative right margin cancels the last card's gap. -->
+            <TextBlock Text="Targets"
+                       Style="{StaticResource SubtitleTextStyle}"
+                       Margin="0,8,0,12" />
+
+            <UniformGrid Columns="3"
+                         Margin="0,0,-16,0">
+                <controls:FeatureCard Icon="Fire"
+                                      Title="Calories"
+                                      Text="Your daily calorie target. A change counts from today; earlier days keep the target they had.">
+                    <TextBox Style="{StaticResource OutlinedTextBoxStyle}"
+                             Text="{Binding CalorieTarget, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="Calories per day"
+                             materialDesign:TextFieldAssist.SuffixText="kcal" />
+                </controls:FeatureCard>
+
+                <controls:FeatureCard Icon="FoodDrumstickOutline"
+                                      Title="Protein"
+                                      Text="Your daily protein target. A change counts from today; earlier days keep the target they had.">
+                    <TextBox Style="{StaticResource OutlinedTextBoxStyle}"
+                             Text="{Binding ProteinTarget, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="Protein per day"
+                             materialDesign:TextFieldAssist.SuffixText="g" />
+                </controls:FeatureCard>
+
+                <controls:FeatureCard Icon="CalendarWeekBeginOutline"
+                                      Title="Week starts on"
+                                      Text="Weekly averages and your training week start on this day.">
+                    <ComboBox Style="{StaticResource OutlinedComboBoxStyle}"
+                              ItemsSource="{Binding WeekStartOptions}"
+                              DisplayMemberPath="Value"
+                              SelectedValuePath="Key"
+                              SelectedValue="{Binding WeekStartDay}"
+                              AutomationProperties.Name="Week starts on" />
+                </controls:FeatureCard>
+            </UniformGrid>
+
+            <!-- Safety notes: the AI coach is told to respect these. -->
+            <controls:FeatureCard Icon="ShieldAlertOutline"
+                                  Title="Safety notes"
+                                  Text="Injuries, medical conditions and exercises to avoid. The AI coach is told to respect these. This is not medical advice."
+                                  Margin="0,0,0,16">
+                <TextBox Style="{StaticResource OutlinedTextBoxStyle}"
+                         Text="{Binding SafetyNotes, UpdateSourceTrigger=PropertyChanged}"
+                         AcceptsReturn="True"
+                         TextWrapping="Wrap"
+                         MinHeight="96"
+                         VerticalContentAlignment="Top"
+                         AutomationProperties.Name="Safety notes" />
+            </controls:FeatureCard>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -87,10 +87,10 @@ public sealed partial class NutritionViewModel : PageViewModelBase
     public bool HasWeight => WeightSeries.Length > 0;
 
     [ObservableProperty]
-    private string calorieAdherence = "No calorie target set. Add one in Settings.";
+    private string calorieAdherence = "No calorie target set. Add one in Profile.";
 
     [ObservableProperty]
-    private string proteinAdherence = "No protein target set. Add one in Settings.";
+    private string proteinAdherence = "No protein target set. Add one in Profile.";
 
     [ObservableProperty]
     private ISeries[] macroSeries = [];
@@ -200,9 +200,9 @@ public sealed partial class NutritionViewModel : PageViewModelBase
         ProteinSummary = NutritionStats.Summary(days.Select(d => d.Protein).ToList(), "g", DatedTargets.On(proteinTargets, today));
 
         CalorieAdherence = NutritionStats.Adherence(days.Select(d => (d.Calories, DatedTargets.On(calorieTargets, d.Date))), NutritionStats.CaloriesOnTarget)
-            ?? "No calorie target set. Add one in Settings.";
+            ?? "No calorie target set. Add one in Profile.";
         ProteinAdherence = NutritionStats.Adherence(days.Select(d => (d.Protein, DatedTargets.On(proteinTargets, d.Date))), NutritionStats.ProteinOnTarget)
-            ?? "No protein target set. Add one in Settings.";
+            ?? "No protein target set. Add one in Profile.";
 
         var inRange = weights.Where(w => w.Week >= from.AddDays(-7)).ToList();
         WeightSeries = inRange.Count < 2 ? [] :

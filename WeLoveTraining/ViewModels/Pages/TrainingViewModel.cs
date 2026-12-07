@@ -23,7 +23,7 @@ public sealed record RoutineLine(string Title, string Sets, string? Notes, Uri? 
 /// <summary>One routine as saved for a period, with how many workouts were started from it in that period.</summary>
 public sealed record RoutineCard(string Title, string Done, IReadOnlyList<RoutineLine> Exercises);
 
-/// <summary>A period in the list of periods: its name, dates, and workouts done against planned.</summary>
+/// <summary>A period in the list of periods: its name, dates, and workouts done.</summary>
 public sealed record PeriodItem(RoutinePeriod Period, string Name, string Dates, string Workouts);
 
 /// <summary>
@@ -243,14 +243,12 @@ public sealed partial class TrainingViewModel : PageViewModelBase
         var labels = weeks.Select(w => w.ToString("MMM d", CultureInfo.CurrentCulture)).ToArray();
         var color = ThemeColor();
 
-        var target = _settings.Current.StrengthDaysPerWeek;
         var sessions = TrainingStats.SessionsPerWeek(_workouts, weeks, firstDay);
-        SessionsSummary = TrainingStats.SessionsSummary(sessions, target);
+        SessionsSummary = TrainingStats.SessionsSummary(sessions);
         SessionsXAxes = [new Axis { Labels = labels }];
         SessionsSeries =
         [
             new ColumnSeries<int> { Name = "Sessions", Values = sessions.ToArray(), Fill = new SolidColorPaint(color), MaxBarWidth = 36 },
-            TargetLine(Enumerable.Repeat((double?)target, weeks.Count), $"Target ({target})", color),
         ];
 
         var volume = TrainingStats.VolumeByWeek(_workouts, weeks, firstDay);
@@ -345,7 +343,6 @@ public sealed partial class TrainingViewModel : PageViewModelBase
         }
 
         var today = Today;
-        var planned = _settings.Current.StrengthDaysPerWeek;
         try
         {
             var (routines, sessions, items, pictures) = await Task.Run(() =>
@@ -356,7 +353,7 @@ public sealed partial class TrainingViewModel : PageViewModelBase
                 return (_routines.Routines(period.Id), _routines.SessionsByRoutine(period.StartsOn, Min(period.EndsOn, today)), done, thumbnails);
             });
 
-            string Workouts(RoutinePeriod p) => $"{items[p.Id]} of {planned * RoutinePeriods.WeekCount(p, today)} workouts";
+            string Workouts(RoutinePeriod p) => items[p.Id] == 1 ? "1 workout" : $"{items[p.Id]} workouts";
 
             PeriodTitle = $"{period.Name} · {RoutinePeriods.Dates(period)}";
             var status = Weeks.ProgramStatus(period.StartsOn, period.WeekTypes, today);
@@ -457,16 +454,6 @@ public sealed partial class TrainingViewModel : PageViewModelBase
             .ToArray();
     }
 
-    private static LineSeries<double?> TargetLine(IEnumerable<double?> values, string name, SKColor color) => new()
-    {
-        Name = name,
-        Values = values.ToArray(),
-        Stroke = new SolidColorPaint(color.WithAlpha(160), 2) { PathEffect = new DashEffect([6, 4]) },
-        Fill = null,
-        GeometrySize = 0,
-        LineSmoothness = 0,
-        IsHoverable = false,
-    };
 
     // shortcut: the charts take the theme color when the page loads; the page is rebuilt on every visit, so a new theme shows next time.
     private SKColor ThemeColor() => new(_theme.PrimaryColor.R, _theme.PrimaryColor.G, _theme.PrimaryColor.B);

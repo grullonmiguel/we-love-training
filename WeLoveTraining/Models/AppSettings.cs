@@ -21,7 +21,6 @@ public sealed class AppSettings
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? ProteinTarget { get; set; }
 
-    public int StrengthDaysPerWeek { get; set; } = 3;
 
     /// <summary>The day her week starts, for weekly averages and the coach summary.</summary>
     public DayOfWeek WeekStartDay { get; set; } = DayOfWeek.Monday;

@@ -48,6 +48,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<TrainingViewModel>();
         services.AddTransient<NutritionViewModel>();
         services.AddTransient<CoachViewModel>();
+        services.AddTransient<ProfileViewModel>();
         services.AddTransient<SettingsViewModel>();
         services.AddTransient<AboutViewModel>();
 

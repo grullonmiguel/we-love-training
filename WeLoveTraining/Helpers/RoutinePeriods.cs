@@ -32,13 +32,6 @@ public static class RoutinePeriods
             ? $"from {period.StartsOn.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)}"
             : $"{period.StartsOn.ToString(period.StartsOn.Year == period.EndsOn.Year ? "MMM d" : "MMM d, yyyy", CultureInfo.CurrentCulture)} – {period.EndsOn.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)}";
 
-    /// <summary>How many weeks the period runs, for "workouts done against planned".</summary>
-    public static int WeekCount(RoutinePeriod period, DateOnly today)
-    {
-        var last = period.EndsOn == DateOnly.MaxValue ? today : period.EndsOn;
-        return Math.Max(1, (last.DayNumber - period.StartsOn.DayNumber + 7) / 7);
-    }
-
     /// <summary>
     /// A routine exercise's sets in words, warm-ups apart: "3 × 8–12 reps · 1 warm-up · rest 1:30". Weights are left out on
     /// purpose: she chooses those.

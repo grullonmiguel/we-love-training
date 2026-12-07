@@ -17,12 +17,15 @@ public class HomeSummaryTests
     }
 
     [Fact]
-    public void TrainingNote_says_how_far_from_the_target()
+    public void TrainingNote_says_when_she_last_trained()
     {
         var synced = DateTimeOffset.UnixEpoch;
-        Assert.Equal("Sample workouts until Hevy is connected.", HomeSummary.TrainingNote(2, 3, isSample: true, lastSync: null));
-        Assert.Equal("Sync with Hevy on the Training page to see your workouts.", HomeSummary.TrainingNote(0, 3, isSample: false, lastSync: null));
-        Assert.Equal("1 more to reach your target of 3 this week.", HomeSummary.TrainingNote(2, 3, isSample: false, synced));
-        Assert.Equal("Strength-day target reached this week.", HomeSummary.TrainingNote(4, 3, isSample: false, synced));
+        var today = new DateOnly(2026, 12, 6);
+        Assert.Equal("Sample workouts until Hevy is connected.", HomeSummary.TrainingNote(today, today, isSample: true, lastSync: null));
+        Assert.Equal("Sync with Hevy on the Training page to see your workouts.", HomeSummary.TrainingNote(null, today, isSample: false, lastSync: null));
+        Assert.Equal("No workouts in the last 8 weeks.", HomeSummary.TrainingNote(null, today, isSample: false, synced));
+        Assert.Equal("Last workout today.", HomeSummary.TrainingNote(today, today, isSample: false, synced));
+        Assert.Equal("Last workout yesterday.", HomeSummary.TrainingNote(today.AddDays(-1), today, isSample: false, synced));
+        Assert.Equal("Last workout 3 days ago.", HomeSummary.TrainingNote(today.AddDays(-3), today, isSample: false, synced));
     }
 }

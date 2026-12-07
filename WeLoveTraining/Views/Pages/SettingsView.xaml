@@ -20,16 +20,6 @@
                            VerticalAlignment="Center" />
             </StackPanel>
 
-            <controls:FeatureCard Icon="AccountOutline"
-                                  Title="Your name"
-                                  Text="The Home page greets you with it."
-                                  Margin="0,0,0,16">
-                <TextBox Style="{StaticResource OutlinedTextBoxStyle}"
-                         Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}"
-                         MaxLength="40"
-                         AutomationProperties.Name="Your name" />
-            </controls:FeatureCard>
-
             <!-- Theme: applied and saved as soon as a color is picked. Full-width cards take no gap on the right. -->
             <controls:FeatureCard Icon="PaletteOutline"
                                   Title="Theme"
@@ -58,77 +48,6 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-            </controls:FeatureCard>
-
-            <!-- Targets: Home and Nutrition compare against these. One card each, like About's "What it does";
-                 the negative right margin cancels the last card's gap. -->
-            <TextBlock Text="Targets"
-                       Style="{StaticResource SubtitleTextStyle}"
-                       Margin="0,8,0,12" />
-
-            <UniformGrid Columns="3"
-                         Margin="0,0,-16,0">
-                <controls:FeatureCard Icon="Fire"
-                                      Title="Calories"
-                                      Text="Your daily calorie target. A change counts from today; earlier days keep the target they had.">
-                    <TextBox Style="{StaticResource OutlinedTextBoxStyle}"
-                             Text="{Binding CalorieTarget, UpdateSourceTrigger=PropertyChanged}"
-                             AutomationProperties.Name="Calories per day"
-                             materialDesign:TextFieldAssist.SuffixText="kcal" />
-                </controls:FeatureCard>
-
-                <controls:FeatureCard Icon="FoodDrumstickOutline"
-                                      Title="Protein"
-                                      Text="Your daily protein target. A change counts from today; earlier days keep the target they had.">
-                    <TextBox Style="{StaticResource OutlinedTextBoxStyle}"
-                             Text="{Binding ProteinTarget, UpdateSourceTrigger=PropertyChanged}"
-                             AutomationProperties.Name="Protein per day"
-                             materialDesign:TextFieldAssist.SuffixText="g" />
-                </controls:FeatureCard>
-
-                <controls:FeatureCard Icon="Dumbbell"
-                                      Title="Strength days"
-                                      Text="Sessions per week.">
-                    <ComboBox Style="{StaticResource OutlinedComboBoxStyle}"
-                              ItemsSource="{Binding StrengthDayOptions}"
-                              SelectedItem="{Binding StrengthDaysPerWeek}"
-                              AutomationProperties.Name="Strength days per week" />
-                </controls:FeatureCard>
-            </UniformGrid>
-
-            <!-- The day her week starts. The training program is a routine period on Training > Routines. -->
-            <TextBlock Text="Week"
-                       Style="{StaticResource SubtitleTextStyle}"
-                       Margin="0,8,0,12" />
-
-            <UniformGrid Columns="3"
-                         Margin="0,0,-16,0">
-                <controls:FeatureCard Icon="CalendarWeekBeginOutline"
-                                      Title="Week starts on"
-                                      Text="Weekly averages and your training week start on this day.">
-                    <ComboBox Style="{StaticResource OutlinedComboBoxStyle}"
-                              ItemsSource="{Binding WeekStartOptions}"
-                              DisplayMemberPath="Value"
-                              SelectedValuePath="Key"
-                              SelectedValue="{Binding WeekStartDay}"
-                              AutomationProperties.Name="Week starts on" />
-                </controls:FeatureCard>
-
-                <!-- The program (start and week types) moved to Training > Routines, as routine periods. -->
-            </UniformGrid>
-
-            <!-- Safety notes: the AI coach is told to respect these. -->
-            <controls:FeatureCard Icon="ShieldAlertOutline"
-                                  Title="Safety notes"
-                                  Text="Injuries, medical conditions and exercises to avoid. The AI coach is told to respect these. This is not medical advice."
-                                  Margin="0,0,0,16">
-                <TextBox Style="{StaticResource OutlinedTextBoxStyle}"
-                         Text="{Binding SafetyNotes, UpdateSourceTrigger=PropertyChanged}"
-                         AcceptsReturn="True"
-                         TextWrapping="Wrap"
-                         MinHeight="96"
-                         VerticalContentAlignment="Top"
-                         AutomationProperties.Name="Safety notes" />
             </controls:FeatureCard>
 
             <!-- AI coach and Hevy, one card each like Targets. Nothing is sent anywhere yet; the keys are stored encrypted. -->

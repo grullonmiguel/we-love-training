@@ -72,7 +72,7 @@ public class CoachSummaryTests
         var text = CoachSummary.Build(Week, [], new AppSettings(), [], training: training);
 
         Assert.Contains("- Routine period: Program 2, Nov 2 – Dec 27, 2026 (Week 5 of 8 · Descarga)", text);
-        Assert.Contains("- Strength sessions this week: 2 of 3", text);
+        Assert.Contains("- Strength sessions this week: 2 (Mon Nov 30, Wed Dec 2)", text);
         Assert.Contains("- Hip thrust: top set 135 lbs × 8 (best earlier in this period: 130 lbs)", text);
         Assert.Contains("- Squat: top set 95 lbs × 8 (first time in this period)", text);
         Assert.Contains("- Lower A: Hip Thrust (Barbell), Squat (Barbell)", text);

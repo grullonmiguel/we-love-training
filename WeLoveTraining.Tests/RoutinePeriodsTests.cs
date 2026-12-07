@@ -33,15 +33,13 @@ public class RoutinePeriodsTests
     }
 
     [Fact]
-    public void Dates_and_week_count()
+    public void Dates_read_as_words()
     {
         var period = RoutinePeriods.WithEnds([Period(1, Nov2, "A, B, C, D, E, F, G, H")])[0];
         var open = RoutinePeriods.WithEnds([Period(1, Nov2, "")])[0];
 
         Assert.Equal("Nov 2 – Dec 27, 2026", RoutinePeriods.Dates(period));
         Assert.Equal("from Nov 2, 2026", RoutinePeriods.Dates(open));
-        Assert.Equal(8, RoutinePeriods.WeekCount(period, Nov2));
-        Assert.Equal(2, RoutinePeriods.WeekCount(open, Nov2.AddDays(8)));
     }
 
     [Fact]

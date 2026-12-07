@@ -253,7 +253,7 @@
                                           Text="{Binding TrainingNote}">
                         <TextBlock Text="{Binding TrainingSessions}"
                                    Style="{StaticResource HeadlineTextStyle}"
-                                   AutomationProperties.Name="{Binding TrainingSessions, StringFormat='Sessions this week: {0}'}" />
+                                   AutomationProperties.Name="{Binding TrainingSessions, StringFormat='Sessions: {0}'}" />
                     </controls:FeatureCard>
 
                     <controls:FeatureCard Icon="FoodAppleOutline"

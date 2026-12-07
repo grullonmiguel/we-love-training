@@ -19,12 +19,12 @@ public class TrainingStatsTests
     ];
 
     [Fact]
-    public void Sessions_are_counted_per_week_and_this_week_is_left_out_of_the_target_count()
+    public void Sessions_are_counted_per_week_and_this_week_is_left_out_of_the_average()
     {
         var sessions = TrainingStats.SessionsPerWeek(Workouts, Weeks2, DayOfWeek.Monday);
 
         Assert.Equal([2, 1], sessions);
-        Assert.Equal("This week 1 of 2 sessions · target met 1 of the last 1 weeks", TrainingStats.SessionsSummary(sessions, 2));
+        Assert.Equal("This week 1 session · 2 a week on average over the last 1 weeks", TrainingStats.SessionsSummary(sessions));
     }
 
     [Fact]

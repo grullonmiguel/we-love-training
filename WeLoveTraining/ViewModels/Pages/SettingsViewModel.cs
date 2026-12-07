@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -9,12 +8,11 @@ using WeLoveTraining.Services.Interfaces;
 
 namespace WeLoveTraining.ViewModels.Pages;
 
-/// <summary>Targets, safety notes, AI coach, Hevy key, theme and backup. Every change is saved as soon as it is valid.</summary>
+/// <summary>Theme, AI coach, Hevy key and backup. Her name and targets are on Profile. Every change is saved as soon as it is valid.</summary>
 public sealed partial class SettingsViewModel : PageViewModelBase
 {
     private readonly IThemeService _theme;
     private readonly ISettingsService _settings;
-    private readonly ITargetStore _targets;
     private readonly IDatabase _database;
     private readonly IFilePickerService _filePicker;
     private readonly IDialogService _dialogs;
@@ -26,7 +24,6 @@ public sealed partial class SettingsViewModel : PageViewModelBase
     public SettingsViewModel(
         IThemeService theme,
         ISettingsService settings,
-        ITargetStore targets,
         IDatabase database,
         IFilePickerService filePicker,
         IDialogService dialogs,
@@ -36,7 +33,6 @@ public sealed partial class SettingsViewModel : PageViewModelBase
     {
         _theme = theme;
         _settings = settings;
-        _targets = targets;
         _database = database;
         _filePicker = filePicker;
         _dialogs = dialogs;
@@ -51,13 +47,6 @@ public sealed partial class SettingsViewModel : PageViewModelBase
         }
 
         var current = settings.Current;
-        var today = DateOnly.FromDateTime(DateTime.Today);
-        CalorieTarget = DatedTargets.On(targets.History(TargetKind.Calories), today);
-        ProteinTarget = DatedTargets.On(targets.History(TargetKind.Protein), today);
-        UserName = current.UserName;
-        StrengthDaysPerWeek = current.StrengthDaysPerWeek;
-        WeekStartDay = current.WeekStartDay;
-        SafetyNotes = current.SafetyNotes;
         AiProvider = current.AiProvider;
         AiApiKey = Secrets.Unprotect(current.AiApiKeyProtected);
         HevyApiKey = Secrets.Unprotect(current.HevyApiKeyProtected);
@@ -71,40 +60,12 @@ public sealed partial class SettingsViewModel : PageViewModelBase
 
     public IReadOnlyList<ColorOption> ColorOptions { get; }
 
-    public IReadOnlyList<int> StrengthDayOptions { get; } = [1, 2, 3, 4, 5, 6, 7];
-
     public IReadOnlyList<KeyValuePair<AiProvider, string>> AiProviderOptions { get; } =
     [
         new(AiProvider.CopyPaste, "Copy and paste into the Gemini app"),
         new(AiProvider.GeminiApi, "Gemini API (paid, needs a key)"),
         new(AiProvider.LocalModel, "A model on this computer"),
     ];
-
-    [ObservableProperty]
-    [Range(500, 6000, ErrorMessage = "Enter a number from 500 to 6000, or leave it empty.")]
-    private int? calorieTarget;
-
-    [ObservableProperty]
-    [Range(20, 400, ErrorMessage = "Enter a number from 20 to 400, or leave it empty.")]
-    private int? proteinTarget;
-
-    [ObservableProperty]
-    private string userName = string.Empty;
-
-    [ObservableProperty]
-    private int strengthDaysPerWeek;
-
-    [ObservableProperty]
-    private string safetyNotes = string.Empty;
-
-    /// <summary>Every day of the week, Monday first, with its name in her language.</summary>
-    public IReadOnlyList<KeyValuePair<DayOfWeek, string>> WeekStartOptions { get; } =
-        Enumerable.Range(1, 7).Select(i => (DayOfWeek)(i % 7))
-            .Select(d => new KeyValuePair<DayOfWeek, string>(d, System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(d)))
-            .ToList();
-
-    [ObservableProperty]
-    private DayOfWeek weekStartDay;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsAiKeyNeeded))]
@@ -122,19 +83,6 @@ public sealed partial class SettingsViewModel : PageViewModelBase
 
     public bool IsAiKeyNeeded => AiProvider == AiProvider.GeminiApi;
 
-    // A change applies from today; earlier days keep the target they had.
-    partial void OnCalorieTargetChanged(int? value) => SaveTargetIfValid(value, nameof(CalorieTarget), TargetKind.Calories);
-
-    partial void OnProteinTargetChanged(int? value) => SaveTargetIfValid(value, nameof(ProteinTarget), TargetKind.Protein);
-
-    partial void OnUserNameChanged(string value) => SaveIfValid(value, nameof(UserName), s => s.UserName = value.Trim());
-
-    partial void OnStrengthDaysPerWeekChanged(int value) => SaveIfValid(value, nameof(StrengthDaysPerWeek), s => s.StrengthDaysPerWeek = value);
-
-    partial void OnWeekStartDayChanged(DayOfWeek value) => SaveIfValid(value, nameof(WeekStartDay), s => s.WeekStartDay = value);
-
-    partial void OnSafetyNotesChanged(string value) => SaveIfValid(value, nameof(SafetyNotes), s => s.SafetyNotes = value);
-
     partial void OnAiProviderChanged(AiProvider value) => SaveIfValid(value, nameof(AiProvider), s => s.AiProvider = value);
 
     partial void OnAiApiKeyChanged(string value) => SaveIfValid(value, nameof(AiApiKey), s => s.AiApiKeyProtected = Secrets.Protect(value.Trim()));
@@ -151,24 +99,6 @@ public sealed partial class SettingsViewModel : PageViewModelBase
         {
             apply(_settings.Current);
             _settings.Save();
-        }
-    }
-
-    private void SaveTargetIfValid(int? value, string propertyName, string kind)
-    {
-        if (!IsReadyToSave(value, propertyName))
-        {
-            return;
-        }
-
-        try
-        {
-            _targets.Set(kind, value, DateOnly.FromDateTime(DateTime.Today));
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Could not save the {Kind} target", kind);
-            _snackbar.Show("Could not save the target. Try again.");
         }
     }
 

@@ -26,6 +26,7 @@ public sealed partial class ShellViewModel : ObservableObject
             new NavigationItem("Training", PackIconKind.Dumbbell, typeof(TrainingViewModel)),
             new NavigationItem("Nutrition", PackIconKind.FoodAppleOutline, typeof(NutritionViewModel)),
             new NavigationItem("Coach", PackIconKind.WhistleOutline, typeof(CoachViewModel)),
+            new NavigationItem("Profile", PackIconKind.AccountOutline, typeof(ProfileViewModel)),
         ];
 
         _navigation.CurrentPageChanged += OnCurrentPageChanged;

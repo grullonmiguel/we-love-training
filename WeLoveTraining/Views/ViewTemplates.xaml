@@ -27,6 +27,9 @@
     <DataTemplate DataType="{x:Type pages:CoachViewModel}">
         <pageViews:CoachView />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type pages:ProfileViewModel}">
+        <pageViews:ProfileView />
+    </DataTemplate>
     <DataTemplate DataType="{x:Type pages:SettingsViewModel}">
         <pageViews:SettingsView />
     </DataTemplate>

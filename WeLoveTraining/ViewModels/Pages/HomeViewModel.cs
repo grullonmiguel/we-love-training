@@ -67,7 +67,7 @@ public sealed partial class HomeViewModel : PageViewModelBase
     // Fresh on every visit so the week's numbers include the latest log, sync and import.
     public override bool KeepAlive => false;
 
-    /// <summary>"Welcome back, Gigi!", or "Welcome back!" without a name in Settings.</summary>
+    /// <summary>"Welcome back, Gigi!", or "Welcome back!" without a name in Profile.</summary>
     public string Greeting => string.IsNullOrWhiteSpace(_settings.Current.UserName) ? "Welcome back!" : $"Welcome back, {_settings.Current.UserName}!";
 
     public string WeekLabel => $"Week of {Weeks.Current(_settings.Current.WeekStartDay):dddd, MMMM d}";
@@ -323,7 +323,7 @@ public sealed partial class HomeViewModel : PageViewModelBase
                 (_store.History(Metrics.BodyWeightKey),
                  _store.History(Metrics.WaistKey),
                  _store.History(Metrics.HipsKey),
-                 _training.Workouts(week, week.AddDays(6)),
+                 _training.Workouts(week.AddDays(-56), week.AddDays(6)),
                  _hevy.LastSync(),
                  _routines.Periods()));
             var weights = Helpers.WeightTrend.Build(_weightDays, firstDay);
@@ -336,10 +336,9 @@ public sealed partial class HomeViewModel : PageViewModelBase
                 ? $"{period.Name} · {status}"
                 : null;
 
-            var target = _settings.Current.StrengthDaysPerWeek;
             var sessions = TrainingStats.SessionsPerWeek(workouts, [week], firstDay)[0];
-            TrainingSessions = $"{sessions} of {target}";
-            TrainingNote = HomeSummary.TrainingNote(sessions, target, _training.IsSample, lastSync);
+            TrainingSessions = $"{sessions} this week";
+            TrainingNote = HomeSummary.TrainingNote(workouts.Count > 0 ? workouts.Max(w => w.Date) : null, today, _training.IsSample, lastSync);
 
             if (weights.Count > 0)
             {

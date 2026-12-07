@@ -2,7 +2,7 @@ using WeLoveTraining.Helpers;
 
 namespace WeLoveTraining.Services.Interfaces;
 
-/// <summary>The daily targets she sets in Settings. Each kind is a constant here.</summary>
+/// <summary>The daily targets she sets in Profile. Each kind is a constant here.</summary>
 public static class TargetKind
 {
     public const string Calories = "calories";

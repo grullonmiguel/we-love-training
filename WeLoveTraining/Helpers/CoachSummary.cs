@@ -46,7 +46,6 @@ public static class CoachSummary
         text.AppendLine("Targets");
         text.AppendLine(Invariant, $"- Calories: {(calorieTarget is { } kcal ? $"{kcal} kcal per day" : "not set")}");
         text.AppendLine(Invariant, $"- Protein: {(proteinTarget is { } grams ? $"{grams} g per day" : "not set")}");
-        text.AppendLine(Invariant, $"- Strength sessions: {settings.StrengthDaysPerWeek} per week");
 
         text.AppendLine();
         text.AppendLine("Safety notes");
@@ -56,7 +55,7 @@ public static class CoachSummary
         AppendBodyFat(text, bodyFat?.Where(b => b.MeasuredOn < weekStart.AddDays(7)).ToList() ?? []);
         if (training is not null)
         {
-            AppendTraining(text, training, weekStart, settings.StrengthDaysPerWeek);
+            AppendTraining(text, training, weekStart);
         }
 
         AppendLog(text, weekStart, entries);
@@ -91,7 +90,7 @@ public static class CoachSummary
 
     // Logged in Hevy: the week's sessions, each exercise's top set against the best earlier in the period, and the routines.
     // Weights are what she lifted; the instructions above tell the coach never to prescribe them.
-    private static void AppendTraining(StringBuilder text, CoachTraining training, DateOnly weekStart, int target)
+    private static void AppendTraining(StringBuilder text, CoachTraining training, DateOnly weekStart)
     {
         var weekEnd = weekStart.AddDays(6);
         var thisWeek = training.Workouts.Where(w => w.Date >= weekStart && w.Date <= weekEnd).ToList();
@@ -105,7 +104,7 @@ public static class CoachSummary
             text.AppendLine(Invariant, $"- Routine period: {period.Name}, {RoutinePeriods.Dates(period)}{(status is null ? string.Empty : $" ({status})")}");
         }
 
-        text.AppendLine(Invariant, $"- Strength sessions this week: {thisWeek.Count} of {target}");
+        text.AppendLine(Invariant, $"- Strength sessions this week: {thisWeek.Count}{(thisWeek.Count == 0 ? string.Empty : $" ({string.Join(", ", thisWeek.Select(w => w.Date.ToString("ddd MMM d", Invariant)))})")}");
 
         var (bestLabel, firstLabel) = training.Period is null
             ? ("best in the weeks before", "first time in the last 8 weeks")
