@@ -18,7 +18,7 @@
                         </Grid.ColumnDefinitions>
 
                         <StackPanel VerticalAlignment="Center">
-                            <Viewbox Height="80"
+                            <Viewbox Height="92"
                                      HorizontalAlignment="Left"
                                      AutomationProperties.Name="{Binding AppName}">
                                 <Canvas Width="{StaticResource LogoTextWidth}" Height="{StaticResource LogoTextHeight}">
@@ -48,7 +48,7 @@
                         </StackPanel>
 
                         <Viewbox Grid.Column="1"
-                                 Height="140"
+                                 Height="160"
                                  Margin="24,0,0,0"
                                  AutomationProperties.Name="We Love Training logo">
                             <Canvas Width="{StaticResource LogoIconWidth}"

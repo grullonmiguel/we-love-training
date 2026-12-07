@@ -17,7 +17,7 @@
                               DockPanel.Dock="Right"
                               VerticalAlignment="Center" />
 
-            <TextBlock Text="{Binding Title, ElementName=Root}" Style="{StaticResource PageTitleTextStyle}" />
+            <TextBlock Text="{Binding Title, ElementName=Root}" Style="{StaticResource PageTitleTextStyle}" FontWeight="Bold"/>
         </DockPanel>
     </Border>
 </UserControl>
