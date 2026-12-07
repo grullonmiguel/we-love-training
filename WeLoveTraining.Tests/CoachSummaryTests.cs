@@ -47,7 +47,7 @@ public class CoachSummaryTests
         var text = CoachSummary.Build(Week, entries, new AppSettings(), []);
 
         Assert.Contains("- Water: 6.5 glasses (average of 2 days; last week 6 glasses, change +0.5)", text);
-        Assert.Contains("- Other workouts (F45, walks): 2", text);
+        Assert.Contains("- Other workouts (F45): 2", text);
         Assert.Contains("- Pain or injury: Dec 1: Left knee", text);
         Assert.Contains("Not logged: Body weight, Waist, Hours of sleep last night", text);
     }

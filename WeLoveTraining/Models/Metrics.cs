@@ -40,7 +40,8 @@ public static class Metrics
 
         new(WaterKey, "Your day", "Water", WeeklyFigure.Average, "glasses", 0, 45),
         new("sleep_hours", "Your day", "Hours of sleep last night", WeeklyFigure.Average, "hours", 0, 24),
-        new("other_workouts", "Your day", "Other workouts (F45, walks)", WeeklyFigure.Total, null, 0, 10),
+        new("walking", "Your day", "Walking", WeeklyFigure.Average, "min", 0, 600),
+        new("other_workouts", "Your day", "Other workouts (F45)", WeeklyFigure.Total, null, 0, 10),
         new("pain", "Your day", "Pain or injury", WeeklyFigure.Notes),
     ];
 }
