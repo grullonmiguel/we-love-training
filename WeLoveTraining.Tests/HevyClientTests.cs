@@ -81,9 +81,9 @@ public class HevyClientTests
 
         var templates = await Make(HttpStatusCode.OK, """
             {"page":1,"page_count":1,"exercise_templates":[{"id":"D04AC939","title":"Squat (Barbell)","type":"weight_reps","primary_muscle_group":"quadriceps",
-            "secondary_muscle_groups":["glutes"],"equipment":"barbell","is_custom":false}]}
+            "secondary_muscle_groups":["glutes"],"equipment":"barbell","is_custom":false,"thumbnail_url":"https://example.com/squat.jpg"}]}
             """).Client.GetExerciseTemplatesAsync(1, TestContext.Current.CancellationToken);
-        Assert.Equal(new HevyExerciseTemplate("D04AC939", "Squat (Barbell)", "weight_reps", "quadriceps", "barbell", false), Assert.Single(templates.Items));
+        Assert.Equal(new HevyExerciseTemplate("D04AC939", "Squat (Barbell)", "weight_reps", "quadriceps", "barbell", false, "https://example.com/squat.jpg"), Assert.Single(templates.Items));
     }
 
     [Theory]

@@ -130,11 +130,10 @@ public sealed class HevySyncTests : IDisposable
         Assert.Equal(new HevySyncResult(2, 2), result);
         Assert.Equal(["w2", "w3"], WorkoutIds());
         Assert.Equal(last.AddMinutes(-5), _hevy.EventsAskedSince[0]);
-        Assert.Equal(1, _hevy.TemplateReads); // no new exercise, so the list isn't read again
     }
 
     [Fact]
-    public async Task An_unknown_exercise_reads_the_list_again()
+    public async Task Every_sync_reads_the_exercise_list_again()
     {
         _hevy.WorkoutPages.Add([Workout("w1")]);
         await _sync.SyncAsync(cancellationToken: TestContext.Current.CancellationToken);

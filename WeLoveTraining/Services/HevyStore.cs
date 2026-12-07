@@ -58,10 +58,11 @@ public sealed class HevyStore(IDatabase database) : IHevyStore
         using var transaction = connection.BeginTransaction();
         connection.Execute(
             """
-            INSERT INTO hevy_exercise_templates (id, title, type, primary_muscle_group, equipment, is_custom)
-            VALUES (@Id, @Title, @Type, @PrimaryMuscleGroup, @Equipment, @IsCustom)
+            INSERT INTO hevy_exercise_templates (id, title, type, primary_muscle_group, equipment, is_custom, thumbnail_url)
+            VALUES (@Id, @Title, @Type, @PrimaryMuscleGroup, @Equipment, @IsCustom, @ThumbnailUrl)
             ON CONFLICT (id) DO UPDATE SET title = excluded.title, type = excluded.type,
-                primary_muscle_group = excluded.primary_muscle_group, equipment = excluded.equipment, is_custom = excluded.is_custom;
+                primary_muscle_group = excluded.primary_muscle_group, equipment = excluded.equipment, is_custom = excluded.is_custom,
+                thumbnail_url = excluded.thumbnail_url;
             """,
             templates,
             transaction);
@@ -72,9 +73,9 @@ public sealed class HevyStore(IDatabase database) : IHevyStore
     {
         using var connection = database.Open();
         return connection
-            .Query<(string Id, string Title, string Type, string? Muscle, string? Equipment, long IsCustom)>(
-                "SELECT id, title, type, primary_muscle_group, equipment, is_custom FROM hevy_exercise_templates ORDER BY title;")
-            .Select(r => new HevyExerciseTemplate(r.Id, r.Title, r.Type, r.Muscle, r.Equipment, r.IsCustom != 0))
+            .Query<(string Id, string Title, string Type, string? Muscle, string? Equipment, long IsCustom, string? Thumbnail)>(
+                "SELECT id, title, type, primary_muscle_group, equipment, is_custom, thumbnail_url FROM hevy_exercise_templates ORDER BY title;")
+            .Select(r => new HevyExerciseTemplate(r.Id, r.Title, r.Type, r.Muscle, r.Equipment, r.IsCustom != 0, r.Thumbnail))
             .ToList();
     }
 

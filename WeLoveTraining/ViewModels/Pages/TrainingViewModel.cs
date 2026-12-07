@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -16,8 +17,8 @@ using WeLoveTraining.ViewModels.Dialogs;
 
 namespace WeLoveTraining.ViewModels.Pages;
 
-/// <summary>One exercise of a routine: its name, its sets in words ("3 × 8–12 reps · rest 1:30") and the coach's notes.</summary>
-public sealed record RoutineLine(string Title, string Sets, string? Notes);
+/// <summary>One exercise of a routine: its name, its sets in words ("3 × 8–12 reps · rest 1:30"), the coach's notes, the video link found in them and Hevy's picture of it.</summary>
+public sealed record RoutineLine(string Title, string Sets, string? Notes, Uri? Video, Uri? Picture);
 
 /// <summary>One routine as saved for a period, with how many workouts were started from it in that period.</summary>
 public sealed record RoutineCard(string Title, string Done, IReadOnlyList<RoutineLine> Exercises);
@@ -347,11 +348,12 @@ public sealed partial class TrainingViewModel : PageViewModelBase
         var planned = _settings.Current.StrengthDaysPerWeek;
         try
         {
-            var (routines, sessions, items) = await Task.Run(() =>
+            var (routines, sessions, items, pictures) = await Task.Run(() =>
             {
                 // Workouts up to today: a period still running isn't short of the weeks still to come.
                 var done = _periods.ToDictionary(p => p.Id, p => p.StartsOn > today ? 0 : _routines.SessionsByRoutine(p.StartsOn, Min(p.EndsOn, today)).Values.Sum());
-                return (_routines.Routines(period.Id), _routines.SessionsByRoutine(period.StartsOn, Min(period.EndsOn, today)), done);
+                var thumbnails = _hevy.ExerciseTemplates().ToDictionary(t => t.Id, t => t.ThumbnailUrl);
+                return (_routines.Routines(period.Id), _routines.SessionsByRoutine(period.StartsOn, Min(period.EndsOn, today)), done, thumbnails);
             });
 
             string Workouts(RoutinePeriod p) => $"{items[p.Id]} of {planned * RoutinePeriods.WeekCount(p, today)} workouts";
@@ -363,7 +365,11 @@ public sealed partial class TrainingViewModel : PageViewModelBase
                 .Select(r => new RoutineCard(
                     r.Title,
                     sessions.GetValueOrDefault(r.Id) switch { 0 => "Not done yet", 1 => "Done once", var n => $"Done {n} times" },
-                    r.Exercises.Select(e => new RoutineLine(e.Title, RoutinePeriods.Sets(e), string.IsNullOrWhiteSpace(e.Notes) ? null : e.Notes.Trim())).ToList()))
+                    r.Exercises.Select(e =>
+                    {
+                        var (notes, video) = NoteLinks.Split(e.Notes);
+                        return new RoutineLine(e.Title, RoutinePeriods.Sets(e), notes, video, Picture(pictures.GetValueOrDefault(e.ExerciseTemplateId)));
+                    }).ToList()))
                 .ToList();
             RoutinesEmptyText = routines.Count > 0 ? null
                 : period.Contains(today) ? "No routines saved for this period yet. Sync with Hevy to save the routines you follow now."
@@ -378,6 +384,26 @@ public sealed partial class TrainingViewModel : PageViewModelBase
     }
 
     private static DateOnly Min(DateOnly a, DateOnly b) => a < b ? a : b;
+
+    // Only https, so the data can't point the app at a file or a network share.
+    // shortcut: loaded from Hevy each time, so no pictures offline; keep copies in the data folder if that matters.
+    private static Uri? Picture(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var link) && link.Scheme == Uri.UriSchemeHttps ? link : null;
+
+    // In her browser. The link is always http or https (see NoteLinks).
+    [RelayCommand]
+    private void WatchVideo(Uri link)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(link.AbsoluteUri) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not open the video link {Link}", link);
+            _snackbar.Show("Could not open the video link.");
+        }
+    }
 
     private void ShowStrength()
     {

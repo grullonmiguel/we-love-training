@@ -23,6 +23,7 @@ public class DatabaseTests
             """
             CREATE TABLE check_ins (id INTEGER PRIMARY KEY, week_start TEXT);
             CREATE TABLE check_in_answers (check_in_id INTEGER, question_key TEXT, value TEXT);
+            CREATE TABLE hevy_exercise_templates (id TEXT);
             INSERT INTO check_ins VALUES (1, '2026-11-30');
             INSERT INTO check_in_answers VALUES (1, 'body_weight', '146.5'), (1, 'water', '2'), (1, 'waist', NULL), (1, 'energy', '4');
             PRAGMA user_version = 5;

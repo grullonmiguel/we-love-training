@@ -176,10 +176,10 @@ public sealed class StoreTests : IDisposable
     {
         var store = new HevyStore(_database);
         store.SaveExerciseTemplates([new("SQ", "Squat", "weight_reps", "quadriceps", "barbell", false), new("C1", "Hip thrust (band)", "weight_reps", null, null, true)]);
-        store.SaveExerciseTemplates([new("C1", "Banded hip thrust", "weight_reps", "glutes", "other", true)]);
+        store.SaveExerciseTemplates([new("C1", "Banded hip thrust", "weight_reps", "glutes", "other", true, "https://example.com/t.jpg")]);
 
         Assert.Equal(
-            [new HevyExerciseTemplate("C1", "Banded hip thrust", "weight_reps", "glutes", "other", true), new HevyExerciseTemplate("SQ", "Squat", "weight_reps", "quadriceps", "barbell", false)],
+            [new HevyExerciseTemplate("C1", "Banded hip thrust", "weight_reps", "glutes", "other", true, "https://example.com/t.jpg"), new HevyExerciseTemplate("SQ", "Squat", "weight_reps", "quadriceps", "barbell", false)],
             store.ExerciseTemplates());
     }
 

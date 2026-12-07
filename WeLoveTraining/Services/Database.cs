@@ -138,6 +138,9 @@ public sealed class Database : IDatabase
         WHERE a.value IS NOT NULL
           AND a.question_key IN ('body_weight', 'waist', 'hips', 'water', 'sleep_hours', 'other_workouts', 'pain');
         """,
+
+        // 7: the link to each exercise's picture.
+        "ALTER TABLE hevy_exercise_templates ADD COLUMN thumbnail_url TEXT NULL;",
     ];
 
     private readonly ILogger<Database> _logger;

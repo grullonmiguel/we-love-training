@@ -26,7 +26,7 @@ public sealed record HevyWorkout(
 public sealed record HevyRoutine(string Id, string Title, int? FolderId, DateTimeOffset UpdatedAt, IReadOnlyList<HevyExercise> Exercises);
 
 /// <summary>An exercise in Hevy's list (hers and Hevy's own). Ids are short strings or UUIDs.</summary>
-public sealed record HevyExerciseTemplate(string Id, string Title, string Type, string? PrimaryMuscleGroup, string? Equipment, bool IsCustom);
+public sealed record HevyExerciseTemplate(string Id, string Title, string Type, string? PrimaryMuscleGroup, string? Equipment, bool IsCustom, string? ThumbnailUrl = null);
 
 /// <summary>A change since a time: <see cref="Type"/> "updated" carries the workout, "deleted" only its <see cref="Id"/>.</summary>
 public sealed record HevyWorkoutEvent(string Type, HevyWorkout? Workout, string? Id);

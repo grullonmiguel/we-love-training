@@ -15,11 +15,12 @@ public sealed class HevySync(IHevyClient hevy, IHevyStore store, IRoutineStore r
         var last = store.LastSync();
         var saved = 0;
         var deleted = 0;
-        var templateIds = new HashSet<string>(); // exercises named by changed workouts
+
+        // Every time (a few pages): new exercises can come from a workout or a routine, and their details can change.
+        await ReadAllAsync("exercises", page => hevy.GetExerciseTemplatesAsync(page, cancellationToken), store.SaveExerciseTemplates, progress);
 
         if (last is null)
         {
-            await SyncTemplatesAsync(progress, cancellationToken);
             await ReadAllAsync("workouts", page => hevy.GetWorkoutsAsync(page, cancellationToken), workouts =>
             {
                 store.SaveWorkouts(workouts);
@@ -37,7 +38,6 @@ public sealed class HevySync(IHevyClient hevy, IHevyStore store, IRoutineStore r
                     {
                         store.SaveWorkouts([workout]);
                         saved++;
-                        templateIds.UnionWith(workout.Exercises.Select(e => e.ExerciseTemplateId));
                     }
                     else if (change.Type == "deleted" && change.Id is { } id)
                     {
@@ -46,13 +46,6 @@ public sealed class HevySync(IHevyClient hevy, IHevyStore store, IRoutineStore r
                     }
                 }
             }, progress);
-
-            // A new custom exercise, or one Hevy added since: the charts need its muscle group.
-            templateIds.ExceptWith(store.ExerciseTemplates().Select(t => t.Id));
-            if (templateIds.Count > 0)
-            {
-                await SyncTemplatesAsync(progress, cancellationToken);
-            }
         }
 
         // Routines are copied into the period running today; a period that has ended keeps the routines it had.
@@ -66,9 +59,6 @@ public sealed class HevySync(IHevyClient hevy, IHevyStore store, IRoutineStore r
         store.SetLastSync(startedAt);
         return new HevySyncResult(saved, deleted);
     }
-
-    private Task SyncTemplatesAsync(IProgress<string>? progress, CancellationToken cancellationToken) =>
-        ReadAllAsync("exercises", page => hevy.GetExerciseTemplatesAsync(page, cancellationToken), store.SaveExerciseTemplates, progress);
 
     // Every page, each kept unchanged in imports\ before its rows are saved.
     private async Task ReadAllAsync<T>(string what, Func<int, Task<HevyPage<T>>> read, Action<IReadOnlyList<T>> save, IProgress<string>? progress)
