@@ -20,6 +20,17 @@ public class HomeSummaryTests
     }
 
     [Fact]
+    public void CheckInPercent_is_the_share_answered_and_full_once_submitted()
+    {
+        var draft = new CheckIn(Monday, null, new Dictionary<string, string?> { ["body_weight"] = "146" });
+        var submitted = draft with { SubmittedAt = new DateTime(2026, 12, 6) };
+
+        Assert.Equal(0, HomeSummary.CheckInPercent(null));
+        Assert.Equal(100 / CheckInQuestions.All.Count, HomeSummary.CheckInPercent(draft));
+        Assert.Equal(100, HomeSummary.CheckInPercent(submitted));
+    }
+
+    [Fact]
     public void CheckInStatus_shows_the_submit_date_once_submitted()
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;

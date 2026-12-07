@@ -20,6 +20,16 @@
                            VerticalAlignment="Center" />
             </StackPanel>
 
+            <controls:FeatureCard Icon="AccountOutline"
+                                  Title="Your name"
+                                  Text="The Home page greets you with it."
+                                  Margin="0,0,0,16">
+                <TextBox Style="{StaticResource OutlinedTextBoxStyle}"
+                         Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}"
+                         MaxLength="40"
+                         AutomationProperties.Name="Your name" />
+            </controls:FeatureCard>
+
             <!-- Theme: applied and saved as soon as a color is picked. Full-width cards take no gap on the right. -->
             <controls:FeatureCard Icon="PaletteOutline"
                                   Title="Theme"

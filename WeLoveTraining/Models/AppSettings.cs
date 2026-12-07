@@ -5,6 +5,9 @@ namespace WeLoveTraining.Models;
 /// <summary>User settings persisted to %LocalAppData%\&lt;AppName&gt;\settings.json.</summary>
 public sealed class AppSettings
 {
+    /// <summary>What the Home greeting calls her ("Welcome back, Gigi!"); empty for a plain greeting.</summary>
+    public string UserName { get; set; } = string.Empty;
+
     /// <summary>Primary color as a hex string, or null to use <see cref="Helpers.AppDefaults.PrimaryColorHex"/>.</summary>
     public string? PrimaryColor { get; set; }
 

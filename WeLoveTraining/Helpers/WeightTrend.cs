@@ -6,6 +6,13 @@ namespace WeLoveTraining.Helpers;
 /// <summary>One week's body weight and the 4-week average ending that week.</summary>
 public sealed record WeightPoint(DateOnly Week, double Lbs, double Average);
 
+/// <summary>A change between two readings, split so the Home cards can color the arrow: Direction is -1, 0 or 1.</summary>
+public sealed record ChangeNote(int Direction, string Amount, string Since)
+{
+    /// <summary>"down 0.9 lbs since Nov 16", "up 1.2 lbs since ..." or "no change since ...".</summary>
+    public string Text => $"{Direction switch { < 0 => $"down {Amount}", > 0 => $"up {Amount}", _ => "no change" }} {Since}";
+}
+
 /// <summary>
 /// Body weight (and the waist and hips measurements) over time for the Home page's charts. The 4-week average evens out normal week-to-week swings, so a
 /// single heavy or light week doesn't look like progress or failure.
@@ -57,16 +64,12 @@ public static class WeightTrend
     }
 
     /// <summary>"down 0.9 lbs since Nov 16", "up 1.2 lbs since ..." or "no change since ...".</summary>
-    public static string ChangeSince(WeightPoint from, WeightPoint to, string unit = "lbs")
+    public static string ChangeSince(WeightPoint from, WeightPoint to, string unit = "lbs") => Change(from, to, unit).Text;
+
+    public static ChangeNote Change(WeightPoint from, WeightPoint to, string unit = "lbs")
     {
         var change = Math.Round(to.Lbs - from.Lbs, 1);
-        var direction = change switch
-        {
-            < 0 => $"down {Amount(-change, unit)}",
-            > 0 => $"up {Amount(change, unit)}",
-            _ => "no change",
-        };
-        return $"{direction} since {from.Week.ToString("MMM d", CultureInfo.CurrentCulture)}";
+        return new(Math.Sign(change), Amount(Math.Abs(change), unit), $"since {from.Week.ToString("MMM d", CultureInfo.CurrentCulture)}");
     }
 
     /// <summary>A weight for display: "146.1 lbs".</summary>

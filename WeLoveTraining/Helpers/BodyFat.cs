@@ -26,15 +26,14 @@ public static class BodyFat
             return text;
         }
 
-        var before = oldestFirst[^2];
+        return $"{text} · {Change(oldestFirst[^2], latest).Text}";
+    }
+
+    /// <summary>The change from one measurement to the next, in percentage points.</summary>
+    public static ChangeNote Change(BodyFatEntry before, BodyFatEntry latest)
+    {
         var change = Math.Round(latest.Percent - before.Percent, 1);
-        var direction = change switch
-        {
-            < 0 => $"down {Points(-change)}",
-            > 0 => $"up {Points(change)}",
-            _ => "no change",
-        };
-        return $"{text} · {direction} since {Day(before.MeasuredOn)}";
+        return new(Math.Sign(change), Points(Math.Abs(change)), $"since {Day(before.MeasuredOn)}");
     }
 
     /// <summary>"27.5%".</summary>

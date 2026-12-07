@@ -400,8 +400,8 @@
     </Style>
 
     <!--
-        FEATURE CARD (Controls/FeatureCard.cs): icon badge with the title beside it and the text under the title, on a
-        white card (the mockup's layout), and any Content under the text. Meant for a row of cards in a
+        FEATURE CARD (Controls/FeatureCard.cs): icon badge on the left; the title, text and any Content stacked beside it,
+        on a white card (the mockup's layout). Meant for a row of cards in a
         UniformGrid; the right margin is the gap between cards, so give the grid a matching negative right margin.
     -->
     <Style TargetType="{x:Type controls:FeatureCard}">
@@ -411,45 +411,67 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type controls:FeatureCard}">
                     <Border Style="{StaticResource ContentCardStyle}"
-                            Padding="20"
+                            Padding="0"
                             Margin="0">
                         <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
+                            <Border x:Name="Tint"
+                                    Style="{StaticResource HeroTintStyle}"
+                                    CornerRadius="12"
+                                    Opacity="0.1"
+                                    Visibility="Collapsed">
+                                <!-- Only the right third, softer than the About hero. -->
+                                <Border.OpacityMask>
+                                    <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                                        <GradientStop Offset="0.6" Color="Transparent" />
+                                        <GradientStop Offset="1" Color="Black" />
+                                    </LinearGradientBrush>
+                                </Border.OpacityMask>
+                            </Border>
 
-                            <ContentControl Style="{StaticResource IconBadgeStyle}">
-                                <materialDesign:PackIcon Kind="{TemplateBinding Icon}" />
-                            </ContentControl>
+                            <Grid Margin="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
 
-                            <TextBlock Grid.Column="1"
-                                       Text="{TemplateBinding Title}"
-                                       Style="{DynamicResource SubtitleTextStyle}"
-                                       VerticalAlignment="Center"
-                                       Margin="16,0,0,0" />
+                                <ContentControl Grid.RowSpan="2"
+                                                Style="{StaticResource IconBadgeStyle}"
+                                                VerticalAlignment="Top">
+                                    <materialDesign:PackIcon Kind="{TemplateBinding Icon}" />
+                                </ContentControl>
 
-                            <TextBlock Grid.Row="1"
-                                       Grid.Column="1"
-                                       Text="{TemplateBinding Text}"
-                                       Style="{DynamicResource BodyTextStyle}"
-                                       Margin="16,4,0,0" />
+                                <StackPanel Grid.Column="1"
+                                            Margin="16,0,0,0">
+                                    <TextBlock Text="{TemplateBinding Title}"
+                                               Style="{DynamicResource SubtitleTextStyle}" />
 
-                            <ContentPresenter x:Name="Body"
-                                              Grid.Row="2"
-                                              Grid.Column="1"
-                                              Margin="16,12,0,0" />
+                                    <TextBlock x:Name="Line"
+                                               Text="{TemplateBinding Text}"
+                                               Style="{DynamicResource BodyTextStyle}"
+                                               Margin="0,2,0,0" />
+                                </StackPanel>
+
+                                <ContentPresenter x:Name="Body"
+                                                  Grid.Row="1"
+                                                  Grid.Column="1"
+                                                  Margin="16,8,0,0" />
+                            </Grid>
                         </Grid>
                     </Border>
 
                     <ControlTemplate.Triggers>
                         <Trigger Property="Content" Value="{x:Null}">
                             <Setter TargetName="Body" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="Text" Value="">
+                            <Setter TargetName="Line" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="Tinted" Value="True">
+                            <Setter TargetName="Tint" Property="Visibility" Value="Visible" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

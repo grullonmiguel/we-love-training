@@ -15,9 +15,16 @@ public static class HomeSummary
             return $"Submitted {at.ToString("MMM d", CultureInfo.CurrentCulture)}";
         }
 
-        var answered = CheckInQuestions.All.Count(q => !string.IsNullOrWhiteSpace(thisWeek?.Answers.GetValueOrDefault(q.Key)));
+        var answered = Answered(thisWeek);
         return answered == 0 ? "Not started yet" : $"{answered} of {CheckInQuestions.All.Count} answered";
     }
+
+    /// <summary>0 to 100 for the check-in's progress bar; a submitted check-in is complete.</summary>
+    public static int CheckInPercent(CheckIn? thisWeek) =>
+        thisWeek?.SubmittedAt is not null ? 100 : Answered(thisWeek) * 100 / CheckInQuestions.All.Count;
+
+    private static int Answered(CheckIn? thisWeek) =>
+        CheckInQuestions.All.Count(q => !string.IsNullOrWhiteSpace(thisWeek?.Answers.GetValueOrDefault(q.Key)));
 
     /// <summary>Under this week's session count: how far from her strength-day target, or how to get workouts in.</summary>
     public static string TrainingNote(int sessions, int target, bool isSample, DateTimeOffset? lastSync) => (isSample, lastSync) switch

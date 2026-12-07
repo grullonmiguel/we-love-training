@@ -23,6 +23,16 @@ public class FeatureCard : ContentControl
     public static readonly DependencyProperty TextProperty = DependencyProperty.Register(
         nameof(Text), typeof(string), typeof(FeatureCard), new PropertyMetadata(string.Empty));
 
+    /// <summary>Fades the theme color in from the left, as on the About page's hero card.</summary>
+    public static readonly DependencyProperty TintedProperty = DependencyProperty.Register(
+        nameof(Tinted), typeof(bool), typeof(FeatureCard), new PropertyMetadata(false));
+
+    public bool Tinted
+    {
+        get => (bool)GetValue(TintedProperty);
+        set => SetValue(TintedProperty, value);
+    }
+
     public PackIconKind Icon
     {
         get => (PackIconKind)GetValue(IconProperty);

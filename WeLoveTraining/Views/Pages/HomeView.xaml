@@ -3,18 +3,58 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:controls="clr-namespace:WeLoveTraining.Controls"
+             xmlns:helpers="clr-namespace:WeLoveTraining.Helpers"
              xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF">
+    <UserControl.Resources>
+        <!-- An arrow (down, up or flat) with the amount, in green, then "since Nov 23". -->
+        <DataTemplate DataType="{x:Type helpers:ChangeNote}">
+            <StackPanel Orientation="Horizontal">
+                <materialDesign:PackIcon x:Name="Arrow"
+                                         Kind="ArrowDown"
+                                         Foreground="{StaticResource SuccessBrush}"
+                                         VerticalAlignment="Center"
+                                         Margin="0,0,4,0" />
+
+                <TextBlock Text="{Binding Amount}"
+                           Style="{StaticResource BodyTextStyle}"
+                           Foreground="{StaticResource SuccessBrush}"
+                           FontWeight="SemiBold" />
+
+                <TextBlock Text="{Binding Since}"
+                           Style="{StaticResource BodyTextStyle}"
+                           Margin="4,0,0,0" />
+            </StackPanel>
+
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Direction}" Value="1">
+                    <Setter TargetName="Arrow" Property="Kind" Value="ArrowUp" />
+                </DataTrigger>
+
+                <DataTrigger Binding="{Binding Direction}" Value="0">
+                    <Setter TargetName="Arrow" Property="Kind" Value="Minus" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </UserControl.Resources>
+
     <Grid>
         <ScrollViewer VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="{StaticResource PagePadding}">
-                <controls:PageHeader Title="{Binding Title}">
+                <controls:PageHeader Title="{Binding Greeting}">
                     <controls:PageHeader.Actions>
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{Binding WeekLabel}"
-                                       Style="{StaticResource BodyTextStyle}"
-                                       FontWeight="Medium"
-                                       HorizontalAlignment="Right" />
+                            <StackPanel Orientation="Horizontal"
+                                        HorizontalAlignment="Right">
+                                <materialDesign:PackIcon Kind="CalendarCheckOutline"
+                                                         Foreground="{DynamicResource MaterialDesign.Brush.Primary}"
+                                                         VerticalAlignment="Center"
+                                                         Margin="0,0,8,0" />
+
+                                <TextBlock Text="{Binding WeekLabel}"
+                                           Style="{StaticResource BodyTextStyle}"
+                                           FontWeight="Medium" />
+                            </StackPanel>
 
                             <!-- The routine period's week (Training > Routines); hidden until there is a period. -->
                             <TextBlock Text="{Binding ProgramStatus}"
@@ -40,113 +80,182 @@
                            Style="{StaticResource SubtitleTextStyle}"
                            Margin="0,8,0,12" />
 
-                <UniformGrid Columns="2"
+                <UniformGrid Columns="3"
                              Margin="0,0,-16,0">
                     <controls:FeatureCard Icon="ClipboardCheckOutline"
                                           Title="Check-in"
-                                          Text="{Binding CheckInStatus}">
-                        <Button Style="{StaticResource SecondaryButtonStyle}"
-                                Command="{Binding OpenCheckInCommand}"
-                                HorizontalAlignment="Left"
-                                Margin="0">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="Open check-in" VerticalAlignment="Center" />
+                                          Text="{Binding CheckInStatus}"
+                                          Tinted="True">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,8">
+                                <TextBlock Text="{Binding CheckInPercent, StringFormat={}{0}%}"
+                                           Style="{StaticResource CaptionTextStyle}"
+                                           DockPanel.Dock="Right"
+                                           Margin="12,0,0,0"
+                                           VerticalAlignment="Center" />
 
-                                <materialDesign:PackIcon Kind="ArrowRight"
-                                                         VerticalAlignment="Center"
-                                                         Margin="8,0,0,0" />
-                            </StackPanel>
-                        </Button>
+                                <ProgressBar Value="{Binding CheckInPercent, Mode=OneWay}"
+                                             Maximum="100"
+                                             AutomationProperties.Name="{Binding CheckInStatus}"
+                                             VerticalAlignment="Center" />
+                            </DockPanel>
+
+                            <Button Style="{StaticResource PrimaryButtonStyle}"
+                                    Command="{Binding OpenCheckInCommand}"
+                                    HorizontalAlignment="Left"
+                                    Margin="0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Open check-in" VerticalAlignment="Center" />
+
+                                    <materialDesign:PackIcon Kind="ArrowRight"
+                                                             VerticalAlignment="Center"
+                                                             Margin="8,0,0,0" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
                     </controls:FeatureCard>
 
                     <controls:FeatureCard Icon="ScaleBathroom"
                                           Title="Weight"
-                                          Text="{Binding WeightChange}">
-                        <TextBlock Text="{Binding Weight}" Style="{StaticResource HeadlineTextStyle}" />
-                    </controls:FeatureCard>
-                </UniformGrid>
+                                          Tinted="True">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Weight}" Style="{StaticResource HeadlineTextStyle}" />
 
-                <!-- Body weight by week with its 4-week average, so one heavy or light week doesn't read as a trend. -->
-                <TextBlock Text="Weight trend"
-                           Style="{StaticResource SubtitleTextStyle}"
-                           Margin="0,8,0,12" />
+                            <ContentControl Content="{Binding WeightChange}"
+                                            Focusable="False" />
 
-                <Border Style="{StaticResource ContentCardStyle}"
-                        Padding="20,16">
-                    <StackPanel>
-                        <!-- The summary line is also how a screen reader gets the chart. -->
-                        <TextBlock Text="{Binding WeightSummary, TargetNullValue='No weight entered yet. The chart starts once two weeks have a body weight.'}"
-                                   Style="{StaticResource BodyTextStyle}"
-                                   TextWrapping="Wrap" />
-
-                        <lvc:CartesianChart Series="{Binding WeightSeries}"
-                                            XAxes="{Binding WeightXAxes}"
-                                            YAxes="{Binding WeightYAxes}"
-                                            LegendPosition="Top"
-                                            Height="280"
-                                            Margin="0,12,0,0"
-                                            AutomationProperties.Name="{Binding WeightSummary}"
-                                            Visibility="{Binding HasWeightTrend, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                    </StackPanel>
-                </Border>
-
-                <!-- Waist and hips (from the check-in) and body fat (measured now and then), side by side. A chart starts
-                     once there are two measurements. -->
-                <TextBlock Text="Measurements"
-                           Style="{StaticResource SubtitleTextStyle}"
-                           Margin="0,8,0,12" />
-
-                <UniformGrid Columns="3"
-                             Margin="0,0,-16,0">
-                    <controls:FeatureCard Icon="TapeMeasure"
-                                          Title="Waist"
-                                          Text="{Binding WaistSummary, TargetNullValue='No waist measurement yet.'}">
-                        <lvc:CartesianChart Series="{Binding WaistSeries}"
-                                            XAxes="{Binding WaistXAxes}"
-                                            YAxes="{Binding WaistYAxes}"
-                                            Height="180"
-                                            AutomationProperties.Name="{Binding WaistSummary}"
-                                            Visibility="{Binding HasWaist, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                    </controls:FeatureCard>
-
-                    <controls:FeatureCard Icon="TapeMeasure"
-                                          Title="Hips"
-                                          Text="{Binding HipsSummary, TargetNullValue='No hips measurement yet.'}">
-                        <lvc:CartesianChart Series="{Binding HipsSeries}"
-                                            XAxes="{Binding HipsXAxes}"
-                                            YAxes="{Binding HipsYAxes}"
-                                            Height="180"
-                                            AutomationProperties.Name="{Binding HipsSummary}"
-                                            Visibility="{Binding HasHips, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                            <TextBlock Text="{Binding WeightHint}"
+                                       Style="{StaticResource BodyTextStyle}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
                     </controls:FeatureCard>
 
                     <controls:FeatureCard Icon="Percent"
                                           Title="Body fat"
-                                          Text="{Binding BodyFatSummary, TargetNullValue='No body fat measurement yet. Add one whenever you measure it.'}">
+                                          Tinted="True">
                         <StackPanel>
-                            <lvc:CartesianChart Series="{Binding BodyFatSeries}"
-                                                XAxes="{Binding BodyFatXAxes}"
-                                                YAxes="{Binding BodyFatYAxes}"
-                                                Height="180"
-                                                AutomationProperties.Name="{Binding BodyFatSummary}"
-                                                Visibility="{Binding HasBodyFat, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                            <TextBlock Text="{Binding BodyFatLatest}" Style="{StaticResource HeadlineTextStyle}" />
 
-                            <StackPanel Orientation="Horizontal"
-                                        Margin="0,8,0,0">
-                                <Button Content="Add"
-                                        Style="{StaticResource SecondaryButtonStyle}"
-                                        Command="{Binding AddBodyFatCommand}"
-                                        AutomationProperties.Name="Add a body fat measurement"
-                                        Margin="0,0,8,0" />
+                            <ContentControl Content="{Binding BodyFatChange}"
+                                            Focusable="False" />
 
-                                <Button Content="All measurements"
-                                        Style="{StaticResource TextButtonStyle}"
-                                        Command="{Binding BodyFatFlyout.OpenCommand}"
-                                        Margin="0" />
-                            </StackPanel>
+                            <TextBlock Text="{Binding BodyFatHint}"
+                                       Style="{StaticResource BodyTextStyle}"
+                                       TextWrapping="Wrap" />
                         </StackPanel>
                     </controls:FeatureCard>
                 </UniformGrid>
+
+                <!-- Trends, one tab at a time. Weight, waist and hips come from the check-in; body fat is added on its tab. -->
+                <Border Style="{StaticResource ContentCardStyle}"
+                        Padding="20,16">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,12">
+                            <ListBox Style="{StaticResource PillTabsStyle}"
+                                     SelectedIndex="{Binding SelectedTrendIndex}"
+                                     AutomationProperties.Name="Trend to show"
+                                     DockPanel.Dock="Right">
+                                <ListBoxItem Content="Weight" />
+                                <ListBoxItem Content="Body fat" />
+                                <ListBoxItem Content="Waist" />
+                                <ListBoxItem Content="Hips" />
+                            </ListBox>
+
+                            <StackPanel Orientation="Horizontal">
+                                <materialDesign:PackIcon Kind="ChartBoxOutline"
+                                                         Width="24"
+                                                         Height="24"
+                                                         Foreground="{DynamicResource MaterialDesign.Brush.Primary}"
+                                                         VerticalAlignment="Center"
+                                                         Margin="0,0,12,0" />
+
+                                <TextBlock Text="Trends"
+                                           Style="{StaticResource SubtitleTextStyle}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </DockPanel>
+
+                        <!-- The figures sit on a light tint of the theme color; the tint is its own layer so the text keeps full strength. -->
+                        <Grid Visibility="{Binding CurrentTrend.HasChart, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}">
+                            <Border Background="{DynamicResource MaterialDesign.Brush.Primary}"
+                                    Opacity="0.08"
+                                    CornerRadius="12" />
+
+                            <ItemsControl ItemsSource="{Binding CurrentTrend.Figures}"
+                                          Focusable="False"
+                                          Margin="0,12">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Rows="1" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border x:Name="Cell"
+                                                BorderBrush="{StaticResource AppChromeDividerBrush}"
+                                                BorderThickness="1,0,0,0"
+                                                Padding="20,0">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Label}" Style="{StaticResource CaptionTextStyle}" />
+
+                                                <ContentControl Content="{Binding Value}"
+                                                                Focusable="False"
+                                                                FontSize="{StaticResource FontSizeSubtitle}"
+                                                                FontWeight="Medium"
+                                                                Foreground="{StaticResource AppForegroundBrush}" />
+                                            </StackPanel>
+                                        </Border>
+
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding RelativeSource={RelativeSource PreviousData}}" Value="{x:Null}">
+                                                <Setter TargetName="Cell" Property="BorderThickness" Value="0" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+
+                        <!-- Without a chart, one line says what there is so far; with one, it is the chart's screen-reader text. -->
+                        <TextBlock Text="{Binding CurrentTrend.Description}"
+                                   TextWrapping="Wrap">
+                            <TextBlock.Style>
+                                <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource BodyTextStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CurrentTrend.HasChart}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+
+                        <lvc:CartesianChart Series="{Binding CurrentTrend.Series}"
+                                            XAxes="{Binding CurrentTrend.XAxes}"
+                                            YAxes="{Binding CurrentTrend.YAxes}"
+                                            LegendPosition="Top"
+                                            Height="280"
+                                            Margin="0,12,0,0"
+                                            AutomationProperties.Name="{Binding CurrentTrend.Description}"
+                                            Visibility="{Binding CurrentTrend.HasChart, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}" />
+
+                        <StackPanel Orientation="Horizontal"
+                                    Margin="0,8,0,0"
+                                    Visibility="{Binding IsBodyFatTab, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <Button Content="Add"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Command="{Binding AddBodyFatCommand}"
+                                    AutomationProperties.Name="Add a body fat measurement"
+                                    Margin="0,0,8,0" />
+
+                            <Button Content="All measurements"
+                                    Style="{StaticResource TextButtonStyle}"
+                                    Command="{Binding BodyFatFlyout.OpenCommand}"
+                                    Margin="0" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
 
                 <!-- Training: this week's sessions from Hevy. Nutrition: a placeholder until the Cronometer import reads rows. -->
                 <TextBlock Text="Training and food"

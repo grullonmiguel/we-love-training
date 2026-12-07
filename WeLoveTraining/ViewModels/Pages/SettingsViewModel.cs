@@ -54,6 +54,7 @@ public sealed partial class SettingsViewModel : PageViewModelBase
         var today = DateOnly.FromDateTime(DateTime.Today);
         CalorieTarget = DatedTargets.On(targets.History(TargetKind.Calories), today);
         ProteinTarget = DatedTargets.On(targets.History(TargetKind.Protein), today);
+        UserName = current.UserName;
         StrengthDaysPerWeek = current.StrengthDaysPerWeek;
         WeekStartDay = current.WeekStartDay;
         SafetyNotes = current.SafetyNotes;
@@ -86,6 +87,9 @@ public sealed partial class SettingsViewModel : PageViewModelBase
     [ObservableProperty]
     [Range(20, 400, ErrorMessage = "Enter a number from 20 to 400, or leave it empty.")]
     private int? proteinTarget;
+
+    [ObservableProperty]
+    private string userName = string.Empty;
 
     [ObservableProperty]
     private int strengthDaysPerWeek;
@@ -122,6 +126,8 @@ public sealed partial class SettingsViewModel : PageViewModelBase
     partial void OnCalorieTargetChanged(int? value) => SaveTargetIfValid(value, nameof(CalorieTarget), TargetKind.Calories);
 
     partial void OnProteinTargetChanged(int? value) => SaveTargetIfValid(value, nameof(ProteinTarget), TargetKind.Protein);
+
+    partial void OnUserNameChanged(string value) => SaveIfValid(value, nameof(UserName), s => s.UserName = value.Trim());
 
     partial void OnStrengthDaysPerWeekChanged(int value) => SaveIfValid(value, nameof(StrengthDaysPerWeek), s => s.StrengthDaysPerWeek = value);
 

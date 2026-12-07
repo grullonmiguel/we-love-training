@@ -17,15 +17,15 @@ using WeLoveTraining.ViewModels.Dialogs;
 namespace WeLoveTraining.ViewModels.Pages;
 
 /// <summary>
-/// Her week at a glance and her progress: this week's check-in and body weight, then the weight trend chart and the
-/// waist, hips and body fat charts. Body fat is measured now and then, not
+/// Her week at a glance and her progress: this week's check-in, body weight and body fat, then one Trends card with a tab
+/// each for weight, body fat, waist and hips. Body fat is measured now and then, not
 /// weekly, so it is added here (and listed in a flyout, where a mistake can be deleted) rather than in the check-in.
 /// The Training tile counts this week's sessions; the Nutrition tile waits for Cronometer. Fresh on every visit, so the numbers include the latest
 /// check-in; the page shows at once and the numbers fill in from the background.
 /// </summary>
 public sealed partial class HomeViewModel : PageViewModelBase
 {
-    private const int TrendWeeks = 8;
+    private const string NoBodyFatHint = "Add one on the Body fat tab below.";
 
     private readonly ICheckInStore _store;
     private readonly IBodyFatStore _bodyFat;
@@ -70,6 +70,9 @@ public sealed partial class HomeViewModel : PageViewModelBase
     // Fresh on every visit so the week's numbers include the latest check-in, sync and import.
     public override bool KeepAlive => false;
 
+    /// <summary>"Welcome back, Gigi!", or "Welcome back!" without a name in Settings.</summary>
+    public string Greeting => string.IsNullOrWhiteSpace(_settings.Current.UserName) ? "Welcome back!" : $"Welcome back, {_settings.Current.UserName}!";
+
     public string WeekLabel => $"Week of {Weeks.Current(_settings.Current.WeekStartDay):dddd, MMMM d}";
 
     /// <summary>"Program 2 · Week 4 of 8 · CHOQUE" from the routine period shown on Training, or null when there is none.</summary>
@@ -78,6 +81,10 @@ public sealed partial class HomeViewModel : PageViewModelBase
 
     [ObservableProperty]
     private string checkInStatus = string.Empty;
+
+    /// <summary>0 to 100, for the progress bar on the Check-in tile.</summary>
+    [ObservableProperty]
+    private int checkInPercent;
 
     /// <summary>"2 of 3": this week's sessions against her strength-day target.</summary>
     [ObservableProperty]
@@ -89,47 +96,46 @@ public sealed partial class HomeViewModel : PageViewModelBase
     [ObservableProperty]
     private string weight = "No weight yet";
 
+    /// <summary>Since the week before; null until there are two weigh-ins.</summary>
     [ObservableProperty]
-    private string weightChange = "Enter your body weight in the check-in.";
-
-    /// <summary>Body weight and its 4-week average, one point per week with a weight.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasWeightTrend))]
-    private ISeries[] weightSeries = [];
-
-    /// <summary>The chart in one line (also what a screen reader hears); null until a week has a weight.</summary>
-    [ObservableProperty]
-    private string? weightSummary;
-
-    /// <summary>A line needs two weeks with a weight.</summary>
-    public bool HasWeightTrend => WeightSeries.Length > 0;
+    private ChangeNote? weightChange;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasWaist))]
-    private ISeries[] waistSeries = [];
-
-    public bool HasWaist => WaistSeries.Length > 0;
+    private string weightHint = "Enter your body weight in the check-in.";
 
     [ObservableProperty]
-    private string? waistSummary;
+    private string bodyFatLatest = "No measurement yet";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasHips))]
-    private ISeries[] hipsSeries = [];
-
-    public bool HasHips => HipsSeries.Length > 0;
+    private ChangeNote? bodyFatChange;
 
     [ObservableProperty]
-    private string? hipsSummary;
+    private string bodyFatHint = NoBodyFatHint;
+
+    /// <summary>The Trends card's tab: weight, body fat, waist, hips, in the order of the tabs.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CurrentTrend), nameof(IsBodyFatTab))]
+    private int selectedTrendIndex;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasBodyFat))]
-    private ISeries[] bodyFatSeries = [];
-
-    public bool HasBodyFat => BodyFatSeries.Length > 0;
+    [NotifyPropertyChangedFor(nameof(CurrentTrend))]
+    private Trend? weightTrend;
 
     [ObservableProperty]
-    private string? bodyFatSummary;
+    [NotifyPropertyChangedFor(nameof(CurrentTrend))]
+    private Trend? bodyFatTrend;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CurrentTrend))]
+    private Trend? waistTrend;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CurrentTrend))]
+    private Trend? hipsTrend;
+
+    public Trend? CurrentTrend => SelectedTrendIndex switch { 1 => BodyFatTrend, 2 => WaistTrend, 3 => HipsTrend, _ => WeightTrend };
+
+    public bool IsBodyFatTab => SelectedTrendIndex == 1;
 
     /// <summary>Every body fat measurement, newest first, for the flyout.</summary>
     [ObservableProperty]
@@ -137,23 +143,19 @@ public sealed partial class HomeViewModel : PageViewModelBase
 
     public FlyoutViewModel BodyFatFlyout { get; } = new() { Title = "Body fat", Subtitle = "Every measurement, newest first" };
 
-    // Each chart axis needs its own Axis object; LiveCharts can't share one between charts or between X and Y.
-    public Axis[] WeightXAxes { get; } = [new DateTimeAxis(TimeSpan.FromDays(7), date => date.ToString("MMM d", CultureInfo.CurrentCulture))];
-
-    public Axis[] WeightYAxes { get; } = [new Axis { Labeler = lbs => $"{lbs:0} lbs" }];
-
-    public Axis[] WaistXAxes { get; } = [new DateTimeAxis(TimeSpan.FromDays(7), date => date.ToString("MMM d", CultureInfo.CurrentCulture))];
-
-    public Axis[] WaistYAxes { get; } = [new Axis { Labeler = inches => $"{inches:0.#} in" }];
-
-    public Axis[] HipsXAxes { get; } = [new DateTimeAxis(TimeSpan.FromDays(7), date => date.ToString("MMM d", CultureInfo.CurrentCulture))];
-
-    public Axis[] HipsYAxes { get; } = [new Axis { Labeler = inches => $"{inches:0.#} in" }];
+    // Each tab needs its own Axis objects; LiveCharts can't share one between X and Y.
+    private readonly Axis[] _weightX = [Weekly()];
+    private readonly Axis[] _weightY = [new Axis { Labeler = lbs => $"{lbs:0} lbs" }];
+    private readonly Axis[] _waistX = [Weekly()];
+    private readonly Axis[] _waistY = [new Axis { Labeler = inches => $"{inches:0.#} in" }];
+    private readonly Axis[] _hipsX = [Weekly()];
+    private readonly Axis[] _hipsY = [new Axis { Labeler = inches => $"{inches:0.#} in" }];
 
     // Measured now and then over the year, so the axis is by month rather than by week.
-    public Axis[] BodyFatXAxes { get; } = [new DateTimeAxis(TimeSpan.FromDays(30), date => date.ToString("MMM yyyy", CultureInfo.CurrentCulture))];
+    private readonly Axis[] _bodyFatX = [new DateTimeAxis(TimeSpan.FromDays(30), date => date.ToString("MMM yyyy", CultureInfo.CurrentCulture))];
+    private readonly Axis[] _bodyFatY = [new Axis { Labeler = percent => $"{percent:0.#}%" }];
 
-    public Axis[] BodyFatYAxes { get; } = [new Axis { Labeler = percent => $"{percent:0.#}%" }];
+    private static DateTimeAxis Weekly() => new(TimeSpan.FromDays(7), date => date.ToString("MMM d", CultureInfo.CurrentCulture));
 
     public override void OnNavigatedTo()
     {
@@ -215,9 +217,31 @@ public sealed partial class HomeViewModel : PageViewModelBase
         try
         {
             var entries = await Task.Run(_bodyFat.List);
-            BodyFatSummary = BodyFat.Summary(entries);
+            if (entries.Count > 0)
+            {
+                BodyFatLatest = BodyFat.Percent(entries[^1].Percent);
+                BodyFatChange = entries.Count > 1 ? BodyFat.Change(entries[^2], entries[^1]) : null;
+                BodyFatHint = entries.Count > 1 ? string.Empty : "Your first measurement.";
+            }
+            else
+            {
+                (BodyFatLatest, BodyFatChange, BodyFatHint) = ("No measurement yet", null, NoBodyFatHint);
+            }
+
             BodyFatEntries = entries.Reverse().ToList();
-            BodyFatSeries = entries.Count < 2 ? [] : Line(entries.Select(e => At(e.MeasuredOn, e.Percent)), "Body fat");
+            BodyFatTrend = new Trend(
+                entries.Count < 2 ? [] : Line(entries.Select(e => At(e.MeasuredOn, e.Percent)), "Body fat"),
+                _bodyFatX,
+                _bodyFatY,
+                entries.Count == 0
+                    ? []
+                    :
+                    [
+                        new("Latest", BodyFat.Percent(entries[^1].Percent)),
+                        new("Measured", BodyFat.Day(entries[^1].MeasuredOn)),
+                        new("Change", entries.Count > 1 ? BodyFat.Change(entries[0], entries[^1]) : "—"),
+                    ],
+                BodyFat.Summary(entries) ?? "No body fat measurement yet. Add one whenever you measure it.");
         }
         catch (Exception ex)
         {
@@ -234,14 +258,15 @@ public sealed partial class HomeViewModel : PageViewModelBase
             var firstDay = _settings.Current.WeekStartDay;
             var (thisWeek, weights, waist, hips, workouts, lastSync, periods) = await Task.Run(() =>
                 (_store.Get(week),
-                 WeightTrend.Build(_store.List()),
-                 WeightTrend.Build(_store.AnswerHistory("waist")),
-                 WeightTrend.Build(_store.AnswerHistory("hips")),
+                 Helpers.WeightTrend.Build(_store.List()),
+                 Helpers.WeightTrend.Build(_store.AnswerHistory("waist")),
+                 Helpers.WeightTrend.Build(_store.AnswerHistory("hips")),
                  _training.Workouts(week, week.AddDays(6)),
                  _hevy.LastSync(),
                  _routines.Periods()));
 
             CheckInStatus = HomeSummary.CheckInStatus(thisWeek);
+            CheckInPercent = HomeSummary.CheckInPercent(thisWeek);
             var today = DateOnly.FromDateTime(DateTime.Today);
             ProgramStatus = RoutinePeriods.Shown(periods, today) is { } period && Weeks.ProgramStatus(period.StartsOn, period.WeekTypes, today) is { } status
                 ? $"{period.Name} · {status}"
@@ -254,13 +279,14 @@ public sealed partial class HomeViewModel : PageViewModelBase
 
             if (weights.Count > 0)
             {
-                Weight = WeightTrend.Lbs(weights[^1].Lbs);
-                WeightChange = weights.Count > 1 ? WeightTrend.ChangeSince(weights[^2], weights[^1]) : "Your first weigh-in.";
+                Weight = Helpers.WeightTrend.Lbs(weights[^1].Lbs);
+                WeightChange = weights.Count > 1 ? Helpers.WeightTrend.Change(weights[^2], weights[^1]) : null;
+                WeightHint = weights.Count > 1 ? string.Empty : "Your first weigh-in.";
             }
 
-            ShowWeightTrend(weights);
-            (WaistSummary, WaistSeries) = (WeightTrend.Summary(waist, "in"), Measurement(waist, "Waist"));
-            (HipsSummary, HipsSeries) = (WeightTrend.Summary(hips, "in"), Measurement(hips, "Hips"));
+            WeightTrend = WeeklyTrend(weights, "lbs", "Latest weight", WeightLines(weights), _weightX, _weightY, "No weight entered yet. The chart starts once two weeks have a body weight.");
+            WaistTrend = WeeklyTrend(waist, "in", "Latest waist", Measurement(waist, "Waist"), _waistX, _waistY, "No waist measurement yet.");
+            HipsTrend = WeeklyTrend(hips, "in", "Latest hips", Measurement(hips, "Hips"), _hipsX, _hipsY, "No hips measurement yet.");
         }
         catch (Exception ex)
         {
@@ -272,17 +298,30 @@ public sealed partial class HomeViewModel : PageViewModelBase
     // shortcut: the lines take the theme color when the page loads; Home is rebuilt on every visit, so a new theme shows next time.
     private SKColor ThemeColor() => new(_theme.PrimaryColor.R, _theme.PrimaryColor.G, _theme.PrimaryColor.B);
 
-    private void ShowWeightTrend(IReadOnlyList<WeightPoint> points)
+    private static Trend WeeklyTrend(IReadOnlyList<WeightPoint> points, string unit, string latest, ISeries[] series, Axis[] x, Axis[] y, string empty) =>
+        new(
+            series,
+            x,
+            y,
+            points.Count == 0
+                ? []
+                :
+                [
+                    new(latest, Helpers.WeightTrend.Amount(points[^1].Lbs, unit)),
+                    new("4-week average", Helpers.WeightTrend.Amount(points[^1].Average, unit)),
+                    new("Change", points.Count > 1 ? Helpers.WeightTrend.Change(points[0], points[^1], unit) : "—"),
+                ],
+            Helpers.WeightTrend.Summary(points, unit) ?? empty);
+
+    private ISeries[] WeightLines(IReadOnlyList<WeightPoint> points)
     {
-        WeightSummary = WeightTrend.Summary(points);
         if (points.Count < 2)
         {
-            WeightSeries = [];
-            return;
+            return [];
         }
 
         var color = ThemeColor();
-        WeightSeries =
+        return
         [
             new LineSeries<ObservablePoint>
             {
@@ -307,7 +346,7 @@ public sealed partial class HomeViewModel : PageViewModelBase
         ];
     }
 
-    // One line per measurement, without the average line, so the small charts stay easy to read.
+    // One line per measurement, without the average line, so waist and hips stay easy to read.
     private ISeries[] Measurement(IReadOnlyList<WeightPoint> points, string name) =>
         points.Count < 2 ? [] : Line(points.Select(p => At(p.Week, p.Lbs)), name);
 
@@ -331,4 +370,14 @@ public sealed partial class HomeViewModel : PageViewModelBase
     }
 
     private static ObservablePoint At(DateOnly week, double value) => new(week.ToDateTime(TimeOnly.MinValue).Ticks, value);
+}
+
+/// <summary>One figure in the strip above the chart; the value is text or a <see cref="ChangeNote"/>.</summary>
+public sealed record TrendFigure(string Label, object Value);
+
+/// <summary>One tab of the Trends card. Description is the chart in one line, or why there is no chart yet.</summary>
+public sealed record Trend(ISeries[] Series, Axis[] XAxes, Axis[] YAxes, IReadOnlyList<TrendFigure> Figures, string Description)
+{
+    /// <summary>A line needs two points.</summary>
+    public bool HasChart => Series.Length > 0;
 }
