@@ -1,0 +1,53 @@
+<UserControl x:Class="WeLoveTraining.Views.Dialogs.MeasurementDialogView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             xmlns:controls="clr-namespace:WeLoveTraining.Controls">
+    <!-- One day's body weight or waist, laid out like the body fat dialog. Save shows a problem in the error banner. -->
+    <StackPanel MinWidth="360"
+                MaxWidth="480"
+                Margin="{StaticResource PagePadding}">
+        <TextBlock Text="{Binding Title}"
+                   Style="{StaticResource SubtitleTextStyle}"
+                   Margin="0,0,0,12" />
+
+        <TextBlock Text="Home shows the week's average. A second value on the same day replaces the first."
+                   Style="{StaticResource BodyTextStyle}"
+                   TextWrapping="Wrap"
+                   Margin="0,0,0,12" />
+
+        <controls:MessageBanner Severity="Error"
+                                Message="{Binding ErrorMessage}"
+                                Visibility="{Binding ErrorMessage, Converter={StaticResource NullToCollapsedConverter}}"
+                                Margin="0,0,0,12" />
+
+        <TextBlock Text="Day" Style="{StaticResource FieldLabelTextStyle}" />
+
+        <DatePicker Style="{StaticResource OutlinedDatePickerStyle}"
+                    SelectedDate="{Binding MeasuredOn}"
+                    AutomationProperties.Name="Day measured"
+                    Margin="0,0,0,12" />
+
+        <TextBlock Text="{Binding Metric.Text}" Style="{StaticResource FieldLabelTextStyle}" />
+
+        <TextBox Style="{StaticResource OutlinedTextBoxStyle}"
+                 Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged}"
+                 AutomationProperties.Name="{Binding Metric.Text}"
+                 materialDesign:TextFieldAssist.SuffixText="{Binding Metric.Unit}" />
+
+        <StackPanel Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Margin="0,24,0,0">
+            <Button Content="Cancel"
+                    Command="{Binding CancelCommand}"
+                    Style="{StaticResource TextButtonStyle}"
+                    IsCancel="True" />
+
+            <Button Content="Save"
+                    Command="{Binding SaveCommand}"
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    Margin="0"
+                    IsDefault="True" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

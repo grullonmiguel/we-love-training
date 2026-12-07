@@ -18,14 +18,14 @@ namespace WeLoveTraining.ViewModels.Pages;
 
 /// <summary>
 /// Her week at a glance and her progress: body weight and body fat, then one Trends card with a tab each for weight, body
-/// fat, waist and hips (hips only once one is logged). Weight, waist and hips are logged on the Log page and shown as weekly
-/// averages; body fat is added here (and listed in a flyout, where a mistake can be deleted).
+/// fat, waist and hips (hips only once one is logged). Weight, waist and body fat are added here by clicking their cards; hips
+/// is logged on the Log page. Weight, waist and hips are shown as weekly averages; body fat is listed in a flyout, where a mistake can be deleted.
 /// The Training tile counts this week's sessions; the Nutrition tile waits for Cronometer. Fresh on every visit, so the numbers include the latest
 /// entries; the page shows at once and the numbers fill in from the background.
 /// </summary>
 public sealed partial class HomeViewModel : PageViewModelBase
 {
-    private const string NoBodyFatHint = "Add one on the Body fat tab below.";
+    private const string NoBodyFatHint = "Click to add a measurement.";
 
     private readonly IMeasurementStore _store;
     private readonly IBodyFatStore _bodyFat;
@@ -91,7 +91,7 @@ public sealed partial class HomeViewModel : PageViewModelBase
     private ChangeNote? weightChange;
 
     [ObservableProperty]
-    private string weightHint = "Enter your body weight on the Log page.";
+    private string weightHint = "Click to add a weigh-in.";
 
     [ObservableProperty]
     private string waist = "No waist yet";
@@ -100,7 +100,7 @@ public sealed partial class HomeViewModel : PageViewModelBase
     private ChangeNote? waistChange;
 
     [ObservableProperty]
-    private string waistHint = "Enter your waist on the Log page.";
+    private string waistHint = "Click to add a measurement.";
 
     /// <summary>The Hips tab stays hidden until there is a value to show.</summary>
     [ObservableProperty]
@@ -117,8 +117,10 @@ public sealed partial class HomeViewModel : PageViewModelBase
 
     /// <summary>The Trends card's tab: weight, body fat, waist, hips, in the order of the tabs.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CurrentTrend), nameof(IsBodyFatTab))]
+    [NotifyPropertyChangedFor(nameof(CurrentTrend))]
     private int selectedTrendIndex;
+
+    partial void OnSelectedTrendIndexChanged(int value) => ShowEntries();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CurrentTrend))]
@@ -138,13 +140,17 @@ public sealed partial class HomeViewModel : PageViewModelBase
 
     public Trend? CurrentTrend => SelectedTrendIndex switch { 1 => BodyFatTrend, 2 => WaistTrend, 3 => HipsTrend, _ => WeightTrend };
 
-    public bool IsBodyFatTab => SelectedTrendIndex == 1;
+    // Every value of each tab, oldest first, as loaded; the flyout lists the selected tab's.
+    private IReadOnlyList<BodyFatEntry> _bodyFatEntries = [];
+    private IReadOnlyList<(DateOnly Day, string Value)> _weightDays = [];
+    private IReadOnlyList<(DateOnly Day, string Value)> _waistDays = [];
+    private IReadOnlyList<(DateOnly Day, string Value)> _hipsDays = [];
 
-    /// <summary>Every body fat measurement, newest first, for the flyout.</summary>
+    /// <summary>Every value of the selected tab, newest first, for the flyout.</summary>
     [ObservableProperty]
-    private IReadOnlyList<BodyFatEntry> bodyFatEntries = [];
+    private IReadOnlyList<HistoryEntry> entries = [];
 
-    public FlyoutViewModel BodyFatFlyout { get; } = new() { Title = "Body fat", Subtitle = "Every measurement, newest first" };
+    public FlyoutViewModel EntriesFlyout { get; } = new() { Title = "Weight", Subtitle = "Every value, newest first" };
 
     // Each tab needs its own Axis objects; LiveCharts can't share one between X and Y.
     private readonly Axis[] _weightX = [Weekly()];
@@ -188,12 +194,37 @@ public sealed partial class HomeViewModel : PageViewModelBase
         await LoadBodyFatAsync();
     }
 
+    /// <summary>Weight and waist are entered here, from their cards, rather than on the Log page.</summary>
     [RelayCommand]
-    private async Task DeleteBodyFatAsync(BodyFatEntry entry)
+    private async Task AddMeasurementAsync(string key)
+    {
+        var metric = Metrics.All.First(m => m.Key == key);
+        if (await _dialogs.ShowAsync(new MeasurementDialogViewModel(metric)) is not { } entry)
+        {
+            return;
+        }
+
+        try
+        {
+            await Task.Run(() => _store.Save(entry.Key, entry.Day, entry.Value));
+            var amount = Helpers.WeightTrend.Amount(double.Parse(entry.Value, CultureInfo.InvariantCulture), metric.Unit ?? string.Empty);
+            _snackbar.Show($"{metric.Text} {amount} saved for {BodyFat.Day(entry.Day)}.");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Could not save {Key} for {Day}", entry.Key, entry.Day);
+            _snackbar.Show("Could not save that value. Try again.");
+        }
+
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task DeleteEntryAsync(HistoryEntry entry)
     {
         if (!await _dialogs.ConfirmAsync(
-                "Delete this measurement?",
-                $"Body fat {BodyFat.Percent(entry.Percent)} on {BodyFat.Day(entry.MeasuredOn)} is removed. This can't be undone.",
+                "Delete this value?",
+                $"{EntriesFlyout.Title} {entry.Amount} on {BodyFat.Day(entry.Day)} is removed. This can't be undone.",
                 "Delete"))
         {
             return;
@@ -201,15 +232,46 @@ public sealed partial class HomeViewModel : PageViewModelBase
 
         try
         {
-            await Task.Run(() => _bodyFat.Delete(entry.MeasuredOn));
+            // Body fat has its own store; the others are measurements, where saving nothing removes the day's value.
+            await Task.Run(() =>
+            {
+                if (entry.Key == BodyFatKey)
+                {
+                    _bodyFat.Delete(entry.Day);
+                }
+                else
+                {
+                    _store.Save(entry.Key, entry.Day, null);
+                }
+            });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Could not delete the body fat measurement of {Day}", entry.MeasuredOn);
-            _snackbar.Show("Could not delete the measurement. Try again.");
+            _logger.LogError(ex, "Could not delete {Key} of {Day}", entry.Key, entry.Day);
+            _snackbar.Show("Could not delete the value. Try again.");
         }
 
-        await LoadBodyFatAsync();
+        await (entry.Key == BodyFatKey ? LoadBodyFatAsync() : LoadAsync());
+    }
+
+    private const string BodyFatKey = "body_fat";
+
+    private void ShowEntries()
+    {
+        static IReadOnlyList<HistoryEntry> Days(string key, IReadOnlyList<(DateOnly Day, string Value)> days, string unit) =>
+            days.Reverse().Select(d => new HistoryEntry(
+                key,
+                d.Day,
+                double.TryParse(d.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? Helpers.WeightTrend.Amount(v, unit) : d.Value,
+                null)).ToList();
+
+        (EntriesFlyout.Title, Entries) = SelectedTrendIndex switch
+        {
+            1 => ("Body fat", _bodyFatEntries.Reverse().Select(e => new HistoryEntry(BodyFatKey, e.MeasuredOn, BodyFat.Percent(e.Percent), e.Method)).ToList()),
+            2 => ("Waist", Days(Metrics.WaistKey, _waistDays, "in")),
+            3 => ("Hips", Days(Metrics.HipsKey, _hipsDays, "in")),
+            _ => ("Weight", Days(Metrics.BodyWeightKey, _weightDays, "lbs")),
+        };
     }
 
     private async Task LoadBodyFatAsync()
@@ -228,7 +290,8 @@ public sealed partial class HomeViewModel : PageViewModelBase
                 (BodyFatLatest, BodyFatChange, BodyFatHint) = ("No measurement yet", null, NoBodyFatHint);
             }
 
-            BodyFatEntries = entries.Reverse().ToList();
+            _bodyFatEntries = entries;
+            ShowEntries();
             BodyFatTrend = new Trend(
                 entries.Count < 2 ? [] : Line(entries.Select(e => At(e.MeasuredOn, e.Percent)), "Body fat"),
                 _bodyFatX,
@@ -256,13 +319,17 @@ public sealed partial class HomeViewModel : PageViewModelBase
         try
         {
             var firstDay = _settings.Current.WeekStartDay;
-            var (weights, waist, hips, workouts, lastSync, periods) = await Task.Run(() =>
-                (Helpers.WeightTrend.Build(_store.History(Metrics.BodyWeightKey), firstDay),
-                 Helpers.WeightTrend.Build(_store.History(Metrics.WaistKey), firstDay),
-                 Helpers.WeightTrend.Build(_store.History(Metrics.HipsKey), firstDay),
+            (_weightDays, _waistDays, _hipsDays, var workouts, var lastSync, var periods) = await Task.Run(() =>
+                (_store.History(Metrics.BodyWeightKey),
+                 _store.History(Metrics.WaistKey),
+                 _store.History(Metrics.HipsKey),
                  _training.Workouts(week, week.AddDays(6)),
                  _hevy.LastSync(),
                  _routines.Periods()));
+            var weights = Helpers.WeightTrend.Build(_weightDays, firstDay);
+            var waist = Helpers.WeightTrend.Build(_waistDays, firstDay);
+            var hips = Helpers.WeightTrend.Build(_hipsDays, firstDay);
+            ShowEntries();
 
             var today = DateOnly.FromDateTime(DateTime.Today);
             ProgramStatus = RoutinePeriods.Shown(periods, today) is { } period && Weeks.ProgramStatus(period.StartsOn, period.WeekTypes, today) is { } status
@@ -376,6 +443,9 @@ public sealed partial class HomeViewModel : PageViewModelBase
 
     private static ObservablePoint At(DateOnly week, double value) => new(week.ToDateTime(TimeOnly.MinValue).Ticks, value);
 }
+
+/// <summary>One value in the "All values" flyout: which metric (to delete it), the day, the amount with its unit, and an optional note.</summary>
+public sealed record HistoryEntry(string Key, DateOnly Day, string Amount, string? Note);
 
 /// <summary>One figure in the strip above the chart; the value is text or a <see cref="ChangeNote"/>.</summary>
 public sealed record TrendFigure(string Label, object Value);

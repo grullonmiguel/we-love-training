@@ -479,6 +479,120 @@
         </Setter>
     </Style>
 
+    <!--
+        A clickable card: wrap a FeatureCard in a Button with this style. Hover (or keyboard focus) lifts the card onto a soft
+        shadow; pressing shrinks it a little. The shadow follows the card, since its margin is transparent.
+    -->
+    <Style x:Key="CardButtonStyle" TargetType="{x:Type Button}">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <ContentPresenter x:Name="Content"
+                                      RenderTransformOrigin="0.5,0.5">
+                        <ContentPresenter.RenderTransform>
+                            <TransformGroup>
+                                <ScaleTransform />
+                                <TranslateTransform />
+                            </TransformGroup>
+                        </ContentPresenter.RenderTransform>
+
+                        <ContentPresenter.Effect>
+                            <DropShadowEffect
+                                              Color="Black"
+                                              BlurRadius="16"
+                                              ShadowDepth="4"
+                                              Direction="270"
+                                              Opacity="0" />
+                        </ContentPresenter.Effect>
+                    </ContentPresenter>
+
+                    <ControlTemplate.Resources>
+                        <Storyboard x:Key="Lift">
+                            <DoubleAnimation Storyboard.TargetName="Content"
+                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)"
+                                             To="-2"
+                                             Duration="{StaticResource HoverAnimationDuration}"
+                                             EasingFunction="{StaticResource StandardEase}" />
+
+                            <DoubleAnimation Storyboard.TargetName="Content"
+                                             Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.Opacity)"
+                                             To="0.14"
+                                             Duration="{StaticResource HoverAnimationDuration}"
+                                             EasingFunction="{StaticResource StandardEase}" />
+                        </Storyboard>
+
+                        <Storyboard x:Key="Rest">
+                            <DoubleAnimation Storyboard.TargetName="Content"
+                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)"
+                                             To="0"
+                                             Duration="{StaticResource HoverAnimationDuration}"
+                                             EasingFunction="{StaticResource StandardEase}" />
+
+                            <DoubleAnimation Storyboard.TargetName="Content"
+                                             Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.Opacity)"
+                                             To="0"
+                                             Duration="{StaticResource HoverAnimationDuration}"
+                                             EasingFunction="{StaticResource StandardEase}" />
+                        </Storyboard>
+
+                        <Storyboard x:Key="Press">
+                            <DoubleAnimation Storyboard.TargetName="Content"
+                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
+                                             To="0.98"
+                                             Duration="{StaticResource PressAnimationDuration}" />
+
+                            <DoubleAnimation Storyboard.TargetName="Content"
+                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
+                                             To="0.98"
+                                             Duration="{StaticResource PressAnimationDuration}" />
+                        </Storyboard>
+
+                        <Storyboard x:Key="Release">
+                            <DoubleAnimation Storyboard.TargetName="Content"
+                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
+                                             To="1"
+                                             Duration="{StaticResource HoverAnimationDuration}"
+                                             EasingFunction="{StaticResource StandardEase}" />
+
+                            <DoubleAnimation Storyboard.TargetName="Content"
+                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
+                                             To="1"
+                                             Duration="{StaticResource HoverAnimationDuration}"
+                                             EasingFunction="{StaticResource StandardEase}" />
+                        </Storyboard>
+                    </ControlTemplate.Resources>
+
+                    <ControlTemplate.Triggers>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="False" />
+                                <Condition Property="IsKeyboardFocused" Value="False" />
+                            </MultiTrigger.Conditions>
+                            <MultiTrigger.EnterActions>
+                                <BeginStoryboard Storyboard="{StaticResource Rest}" />
+                            </MultiTrigger.EnterActions>
+                            <MultiTrigger.ExitActions>
+                                <BeginStoryboard Storyboard="{StaticResource Lift}" />
+                            </MultiTrigger.ExitActions>
+                        </MultiTrigger>
+
+                        <Trigger Property="IsPressed" Value="True">
+                            <Trigger.EnterActions>
+                                <BeginStoryboard Storyboard="{StaticResource Press}" />
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard Storyboard="{StaticResource Release}" />
+                            </Trigger.ExitActions>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- CHIP: a small rounded label (version, runtime) on the sidebar shade. -->
     <Style x:Key="ChipStyle" TargetType="{x:Type Border}">
         <Setter Property="Background" Value="{DynamicResource AppSecondaryBrush}" />

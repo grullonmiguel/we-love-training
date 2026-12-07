@@ -97,7 +97,8 @@ public sealed partial class LogViewModel : PageViewModelBase
                 return; // she moved on while this day was being read
             }
 
-            Groups = Metrics.All.GroupBy(m => m.Group).Select(group =>
+            // Weight and waist are entered from their cards on Home.
+            Groups = Metrics.All.Where(m => m.Key is not (Metrics.BodyWeightKey or Metrics.WaistKey)).GroupBy(m => m.Group).Select(group =>
             {
                 var entries = group
                     .Select(m => new LogEntryViewModel(m, saved.GetValueOrDefault(m.Key), (key, value) => Save(key, day, value)))

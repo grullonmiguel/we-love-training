@@ -16,4 +16,8 @@
     <!-- FlyoutPanel slide in / out / minimize. Read by Controls/FlyoutPanel.cs. -->
     <Duration x:Key="FlyoutAnimationDuration">0:0:0.35</Duration>
 
+    <!-- Clickable card lift on hover and press-in (CardButtonStyle). -->
+    <Duration x:Key="HoverAnimationDuration">0:0:0.15</Duration>
+    <Duration x:Key="PressAnimationDuration">0:0:0.08</Duration>
+
 </ResourceDictionary>
